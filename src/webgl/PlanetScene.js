@@ -19,7 +19,13 @@ import {
   DoubleSide,
   MathUtils,
   LinearSRGBColorSpace,
+  WebGLRenderTarget,
+  HalfFloatType,
 } from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {
   planetVertex,
   planetFragment,
@@ -30,6 +36,7 @@ import {
   moonFragment,
   starVertex,
   starFragment,
+  finalPass,
 } from './planetShaders.js';
 
 const COLORS = {
@@ -89,6 +96,8 @@ export class PlanetScene {
     this.scroll = 0;
     this.scrollTarget = 0;
     this.stops = [0, 0.2, 0.62, 1];
+    this.velocity = 0; // px/s do scroll, vindo do ScrollTrigger
+    this.warp = 0; //     0–1: "velocidade de dobra" suavizada
     this.pointer = new Vector2();
     this.pointerSmooth = new Vector2();
     this.pointerActive = false;
@@ -113,6 +122,7 @@ export class PlanetScene {
 
     this._buildStars();
     this._buildPlanet();
+    this._buildComposer();
 
     this._bindEvents();
     this._applySize();
@@ -147,6 +157,7 @@ export class PlanetScene {
       uTime: this.shared.uTime,
       uPixelRatio: { value: this.pixelRatio },
       uFade: { value: 0 },
+      uWarp: { value: 0 },
     };
     this.stars = new Points(
       geometry,
@@ -245,6 +256,22 @@ export class PlanetScene {
     this.anchor.add(this.moon);
   }
 
+  /**
+   * Pós-processamento: bloom (brilho cinematográfico) + aberração cromática
+   * que cresce com a velocidade do scroll. Em aparelho fraco, desligado.
+   */
+  _buildComposer() {
+    this.composer = null;
+    if (this.lowPower) return;
+    const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(this.renderer, target);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new Vector2(1, 1), 0.55, 0.65, 0.42);
+    this.composer.addPass(this.bloom);
+    this.finalPass = new ShaderPass(finalPass);
+    this.composer.addPass(this.finalPass);
+  }
+
   /* ------------------------------------------------------------------ */
   /* API pública                                                         */
   /* ------------------------------------------------------------------ */
@@ -255,6 +282,11 @@ export class PlanetScene {
 
   setScroll(progress) {
     this.scrollTarget = MathUtils.clamp(progress, 0, 1);
+  }
+
+  /** Velocidade do scroll em px/s (positivo = descendo). */
+  setVelocity(pxPerSecond) {
+    this.velocity = this.reducedMotion ? 0 : pxPerSecond;
   }
 
   /** Início de cada seção (hero, projetos, sobre, contato) em progresso 0–1. */
@@ -282,6 +314,7 @@ export class PlanetScene {
       object.geometry?.dispose();
       object.material?.dispose();
     });
+    this.composer?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }
@@ -347,12 +380,17 @@ export class PlanetScene {
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(this.width, this.height, false);
     this.starUniforms.uPixelRatio.value = this.pixelRatio;
+    if (this.composer) {
+      this.composer.setPixelRatio(this.pixelRatio);
+      this.composer.setSize(this.width, this.height);
+    }
 
     const aspect = this.width / this.height;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
 
-    this.halfH = Math.tan(MathUtils.degToRad(this.camera.fov / 2)) * this.camera.position.z;
+    // Enquadramentos medidos na lente e distância "de repouso" (fov 40, z 9)
+    this.halfH = Math.tan(MathUtils.degToRad(20)) * 9;
     this.halfW = this.halfH * aspect;
     this.wide = aspect > 1.05;
 
@@ -365,7 +403,7 @@ export class PlanetScene {
         { x: W * 0.36, y: -H * 0.02, z: 0, s, dim: 1, ring: 1 }, //          hero: grande, à direita
         { x: W * 0.62, y: H * 0.42, z: -9, s: s * 0.9, dim: 0.5, ring: 0.6 }, // projetos: longe, canto
         { x: -W * 0.05, y: -H * 0.2 - s * 2.1, z: 0, s: s * 2.1, dim: 1, ring: 0.25 }, // sobre: horizonte
-        { x: W * 0.46, y: H * 0.66, z: -3, s: s * 0.72, dim: 1, ring: 1 }, //    contato: alto, à direita
+        { x: W * 0.28, y: H * 0.7, z: -3, s: s * 0.55, dim: 1, ring: 1 }, //    contato: alto, à direita
       ];
     } else {
       const s = MathUtils.clamp(W * 0.5, 0.55, 1.2);
@@ -428,6 +466,13 @@ export class PlanetScene {
     const fr = this._frameAt(this.scroll);
     const intro = smooth(MathUtils.clamp(this.intro, 0, 1));
 
+    // Velocidade de dobra: sobe rápido quando o scroll acelera, desce devagar.
+    const warpTarget = MathUtils.clamp(Math.abs(this.velocity) / 3200, 0, 1);
+    this.warp = MathUtils.damp(this.warp, warpTarget, warpTarget > this.warp ? 6 : 2.2, dt);
+    this.velocity *= Math.exp(-dt * 4); // sem novos eventos, a velocidade se dissipa
+    const arrival = 1 - intro; //            1 no começo da entrada, 0 quando chegou
+    const warp = Math.min(1, this.warp + arrival * 0.9);
+
     // Entrada: o planeta sobe de baixo e cresce até o tamanho final
     this.anchor.position.set(
       fr.x + this.pointerSmooth.x * 0.18,
@@ -437,7 +482,7 @@ export class PlanetScene {
     this.anchor.scale.setScalar(fr.s * (0.7 + intro * 0.3));
 
     // Rotação própria + o scroll "gira o mundo"
-    this.spin += dt * 0.06 * motion;
+    this.spin += dt * (0.06 * motion + this.warp * Math.sign(this.velocity || 1) * 0.9);
     this.planet.rotation.y = this.spin + this.scroll * Math.PI * 1.6;
     this.tilt.rotation.x = 0.32 - this.pointerSmooth.y * 0.12;
     this.tilt.rotation.y = this.pointerSmooth.x * 0.2;
@@ -446,9 +491,11 @@ export class PlanetScene {
     const orbit = this.time * 0.22 + 1.2;
     this.moon.position.set(Math.cos(orbit) * 2.7, Math.sin(orbit) * 0.45, Math.sin(orbit) * 2.7);
 
-    // Câmera: leve paralaxe com o mouse
-    this.camera.position.x = this.pointerSmooth.x * 0.25;
-    this.camera.position.y = this.pointerSmooth.y * 0.15;
+    // Câmera: chega do espaço na entrada, abre a lente com a velocidade
+    // e tem leve paralaxe com o mouse.
+    this.camera.position.set(this.pointerSmooth.x * 0.25, this.pointerSmooth.y * 0.15, 9 + arrival * 18);
+    this.camera.fov = 40 + this.warp * 14;
+    this.camera.updateProjectionMatrix();
     this.camera.lookAt(0, 0, 0);
 
     // Brilhos
@@ -457,6 +504,7 @@ export class PlanetScene {
     this.atmoUniforms.uIntensity.value = fr.dim * intro * 1.15;
     this.ringUniforms.uOpacity.value = fr.ring * intro * 0.85;
     this.starUniforms.uFade.value = 0.35 + intro * 0.65;
+    this.starUniforms.uWarp.value = warp;
     this.stars.rotation.y = this.scroll * 0.35;
     this.stars.position.y = this.scroll * 6;
 
@@ -465,7 +513,13 @@ export class PlanetScene {
     this.anchor.getWorldPosition(this.ringUniforms.uCenter.value);
     this.ringUniforms.uRadius.value = this.anchor.scale.x;
 
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.finalPass.uniforms.uAmount.value = warp * 0.06;
+      this.bloom.strength = 0.55 + warp * 0.5;
+      this.composer.render(dt);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   };
 
   /** Se o aparelho não sustenta ~40 fps, reduz o pixel ratio aos poucos. */

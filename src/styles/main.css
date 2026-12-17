@@ -939,3 +939,41 @@ html:not(.has-cursor) .cursor-trail {
   transform: scaleX(0);
   transform-origin: left;
 }
+
+
+/* ---------- Letras (nome do hero e "Vamos criar") ---------- */
+@property --wght {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 600;
+}
+.char {
+  display: inline-block;
+  will-change: transform;
+}
+.hero-title .char {
+  font-variation-settings: 'wght' var(--wght);
+  font-weight: normal; /* o peso vem do eixo variável acima */
+}
+#footer-wordmark .char { transform-origin: 0% 100%; }
+
+/* ---------- Palavra fantasma atrás da pista de projetos ---------- */
+.projects-pin__ghost { display: none; }
+.projects-pin.is-horizontal .projects-pin__ghost {
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 0;
+  font-family: var(--font-display);
+  font-size: 30vw;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+.projects-pin.is-horizontal #projects,
+.projects-pin.is-horizontal .projects-pin__bar { position: relative; z-index: 1; }

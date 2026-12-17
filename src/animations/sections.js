@@ -1,3 +1,4 @@
+import { velocitySkew } from './extras.js';
 import { gsap, ScrollTrigger, SplitText } from './gsap.js';
 
 /**
@@ -248,11 +249,12 @@ export function horizontalProjects() {
 
   pin.classList.add('is-horizontal');
   const bar = pin.querySelector('.projects-pin__bar span');
+  const ghost = pin.querySelector('.projects-pin__ghost');
+  const skew = velocitySkew(track.querySelectorAll('.project-card'));
   const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
 
-  const tween = gsap.to(track, {
-    x: () => -distance(),
-    ease: 'none',
+  const tl = gsap.timeline({
+    defaults: { ease: 'none' },
     scrollTrigger: {
       trigger: pin,
       start: 'top top',
@@ -261,14 +263,21 @@ export function horizontalProjects() {
       scrub: 0.8,
       invalidateOnRefresh: true,
       anticipatePin: 1,
-      onUpdate: (self) => bar && gsap.set(bar, { scaleX: self.progress }),
+      onUpdate: (self) => {
+        if (bar) gsap.set(bar, { scaleX: self.progress });
+        skew(self.getVelocity());
+      },
     },
   });
+  tl.to(track, { x: () => -distance() }, 0);
+  // Palavra gigante atrás dos cards, andando no sentido contrário (profundidade)
+  if (ghost) tl.fromTo(ghost, { xPercent: -30, yPercent: -50 }, { xPercent: 10, yPercent: -50 }, 0);
 
   return () => {
-    tween.scrollTrigger?.kill();
-    tween.kill();
+    tl.scrollTrigger?.kill();
+    tl.kill();
     gsap.set(track, { clearProps: 'transform' });
+    gsap.set(track.querySelectorAll('.project-card'), { clearProps: 'transform' });
     pin.classList.remove('is-horizontal');
   };
 }

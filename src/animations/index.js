@@ -10,11 +10,11 @@ import {
   drawSkillLines,
   scrubMarquee,
   parallaxHero,
-  parallaxWordmark,
   initNavBehaviour,
   initSectionDots,
   horizontalProjects,
 } from './sections.js';
+import { heroWeightField, wordmarkChars } from './extras.js';
 
 /** Camadas de cor que acompanham o scroll — ver .scroll-tint no CSS.
  * Cada uma tem um "centro" (0–1, posição na página) e um "raio" de
@@ -54,6 +54,7 @@ export function initAnimations({ scene, cards, featuredVisual }) {
     end: 'max',
     onUpdate: (self) => {
       scene?.setScroll(self.progress);
+      scene?.setVelocity(self.getVelocity());
       setProgress(self.progress);
       tintLayers.forEach(({ center, spread, set }) => {
         const falloff = Math.max(0, 1 - Math.abs(self.progress - center) / spread);
@@ -81,9 +82,13 @@ export function initAnimations({ scene, cards, featuredVisual }) {
       countUpStats();
       drawSkillLines();
       scrubMarquee();
-      parallaxWordmark();
+      wordmarkChars();
       initNavBehaviour();
-      return () => undoHorizontal?.();
+      const undoWeight = heroWeightField();
+      return () => {
+        undoHorizontal?.();
+        undoWeight();
+      };
     },
   );
 

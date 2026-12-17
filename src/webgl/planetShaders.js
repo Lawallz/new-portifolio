@@ -226,6 +226,7 @@ void main(){
 export const starVertex = /* glsl */ `
 uniform float uTime;
 uniform float uPixelRatio;
+uniform float uWarp;
 attribute float aSize;
 attribute float aSeed;
 varying float vTwinkle;
@@ -233,7 +234,9 @@ void main(){
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   vTwinkle = 0.55 + 0.45 * sin(uTime * (0.6 + aSeed * 1.6) + aSeed * 40.0);
-  gl_PointSize = aSize * uPixelRatio * (24.0 / -mv.z);
+  // Em "dobra", as estrelas crescem e acendem (sensação de velocidade)
+  vTwinkle = mix(vTwinkle, 1.6, uWarp);
+  gl_PointSize = aSize * uPixelRatio * (24.0 / -mv.z) * (1.0 + uWarp * 1.8);
 }
 `;
 
@@ -246,3 +249,32 @@ void main(){
   gl_FragColor = vec4(vec3(0.86, 0.87, 1.0) * a * vTwinkle * uFade, 1.0);
 }
 `;
+
+/* ------------------------------------------------------------------ */
+/* Passe final: aberração cromática radial guiada pela velocidade      */
+/* ------------------------------------------------------------------ */
+
+export const finalPass = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uAmount: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uAmount;
+    varying vec2 vUv;
+    void main(){
+      vec2 c = vUv - 0.5;
+      // Desloca vermelho pra fora e azul pra dentro, mais forte nas bordas
+      vec2 off = c * (dot(c, c) * 3.0 + 0.15) * uAmount;
+      float r = texture2D(tDiffuse, vUv + off).r;
+      vec4 g = texture2D(tDiffuse, vUv);
+      float b = texture2D(tDiffuse, vUv - off).b;
+      gl_FragColor = vec4(r, g.g, b, 1.0);
+    }
+  `,
+};

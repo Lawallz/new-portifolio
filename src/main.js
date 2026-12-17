@@ -14,6 +14,7 @@ import { initLocalTime } from './components/localTime.js';
 import { refreshGithubStats } from './components/githubStats.js';
 import { initScramble } from './components/scramble.js';
 import { initMobileMenu } from './components/mobileMenu.js';
+import { splitChars } from './animations/extras.js';
 
 import { runPreloader } from './animations/preloader.js';
 import { prepareHero, playHeroIntro } from './animations/hero.js';
@@ -31,6 +32,7 @@ async function main() {
   renderSiteContent();
   const featuredVisual = renderFeaturedProject(document.getElementById('featured-project'), projects[0]);
   const cards = renderProjects(document.getElementById('projects'), projects.slice(1));
+  document.querySelectorAll('.hero-title .hero-line > span').forEach(splitChars);
   prepareHero();
 
   // 2) Cena 3D, carregada sob demanda (vira um chunk separado do bundle).
