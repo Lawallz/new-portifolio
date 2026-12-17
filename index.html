@@ -87,29 +87,33 @@
 
     <main id="main" class="content-layer">
       <!-- ================= HERO ================= -->
-      <section id="hero" class="section relative flex min-h-svh flex-col justify-end pb-16 pt-32 md:pb-20">
-        <div id="hero-content" class="lg:grid lg:grid-cols-12 lg:items-end lg:gap-8">
-          <div class="lg:col-span-7">
-            <p data-hero-fade class="eyebrow mb-6 flex items-center gap-2">
-              <span class="relative flex h-2 w-2">
-                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-neon/70"></span>
-                <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-neon"></span>
-              </span>
-              Disponível para novos projetos
-            </p>
+      <section id="hero" class="section relative flex min-h-svh flex-col justify-end pb-12 pt-28 md:pb-14">
+        <div id="hero-content">
+          <p data-hero-fade class="mb-6 flex items-center gap-2 text-sm text-white/70">
+            <span class="relative flex h-2 w-2">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-neon/70"></span>
+              <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-neon"></span>
+            </span>
+            Disponível para novos projetos
+          </p>
 
-            <h1 class="font-display text-[13vw] font-semibold leading-[0.92] tracking-tighter md:text-[7.4vw] lg:text-[5.2vw]">
-              <span class="hero-line" data-hero-line><span>Do back-end</span></span>
-              <span class="hero-line" data-hero-line><span>à última animação.</span></span>
-            </h1>
+          <h1 class="hero-title font-display font-semibold">
+            <span class="sr-only">Pedro Lawall Santos, desenvolvedor fullstack</span>
+            <span class="hero-line" data-hero-line aria-hidden="true"><span>Pedro</span></span>
+            <span class="hero-line hero-line--offset" data-hero-line aria-hidden="true"><span>Lawall</span></span>
+          </h1>
 
-            <div data-hero-fade class="mt-8 flex max-w-xl flex-wrap items-baseline gap-x-2 text-lg text-white/60 md:text-xl">
-              <span>Sou</span>
-              <span class="roller font-medium text-white/90" data-rotator aria-live="off"></span>
-              <span>— construo produtos web rápidos, acessíveis e com WebGL onde faz sentido.</span>
+          <div class="mt-10 grid gap-8 md:mt-14 md:grid-cols-12 md:items-end">
+            <div data-hero-fade class="md:col-span-7 lg:col-span-6">
+              <p class="font-display text-2xl font-medium tracking-tight text-white md:text-3xl">Do back-end à última animação.</p>
+              <p class="mt-3 flex flex-wrap items-baseline gap-x-2 text-lg text-white/70">
+                <span>Sou</span>
+                <span class="roller font-medium text-white" data-rotator aria-live="off"></span>
+              </p>
+              <p class="mt-1 max-w-xl text-lg text-white/70">Construo produtos web rápidos, acessíveis e com WebGL onde faz sentido.</p>
             </div>
 
-            <div data-hero-fade class="mt-10 flex flex-wrap items-center gap-5">
+            <div data-hero-fade class="flex flex-wrap items-center gap-5 md:col-span-5 md:justify-end lg:col-span-6">
               <a
                 href="#work"
                 class="group inline-flex items-center gap-3 rounded-full bg-white px-6 py-3.5 font-medium text-ink transition-transform hover:scale-[1.03]"
@@ -118,32 +122,12 @@
                 Ver projetos
                 <span class="grid h-6 w-6 place-items-center rounded-full bg-ink text-white transition-transform group-hover:translate-y-0.5" data-icon="arrowDown" data-size="14"></span>
               </a>
-              <a href="#contact" class="text-white/60 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white">
+              <a href="#contact" class="inline-flex min-h-11 items-center text-white/70 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white">
                 ou envie um e-mail
               </a>
             </div>
           </div>
-
-          <div class="ide-window mt-14 lg:col-span-5 lg:mt-0" data-hero-fade aria-hidden="true">
-            <div class="ide-window__bar">
-              <i></i><i></i><i></i>
-              <span>pedro.dev — zsh</span>
-            </div>
-            <div class="ide-code">
-              <span class="ide-line"><span class="ide-tok-com">// pedro.dev</span></span>
-              <span class="ide-line"><span class="ide-tok-key">const</span> <span class="ide-tok-plain">dev</span> <span class="ide-tok-punc">=</span> <span class="ide-tok-punc">{</span></span>
-              <span class="ide-line pl-4"><span class="ide-tok-plain">name</span><span class="ide-tok-punc">:</span> <span class="ide-tok-str">"Pedro Lawall Santos"</span><span class="ide-tok-punc">,</span></span>
-              <span class="ide-line pl-4"><span class="ide-tok-plain">role</span><span class="ide-tok-punc">:</span> <span class="ide-tok-str">"Fullstack Developer"</span><span class="ide-tok-punc">,</span></span>
-              <span class="ide-line pl-4"><span class="ide-tok-plain">stack</span><span class="ide-tok-punc">:</span> <span class="ide-tok-punc">[</span><span class="ide-tok-str">"React"</span><span class="ide-tok-punc">,</span> <span class="ide-tok-str">"Node.js"</span><span class="ide-tok-punc">,</span> <span class="ide-tok-str">"PostgreSQL"</span><span class="ide-tok-punc">]</span><span class="ide-tok-punc">,</span></span>
-              <span class="ide-line pl-4"><span class="ide-tok-plain">based</span><span class="ide-tok-punc">:</span> <span class="ide-tok-str">"São Paulo, BR"</span><span class="ide-tok-punc">,</span></span>
-              <span class="ide-line"><span class="ide-tok-punc">};</span><span class="ide-caret" data-ide-caret></span></span>
-            </div>
-          </div>
         </div>
-
-        <a href="#work" class="scroll-cue absolute bottom-10 right-6 hidden items-center gap-3 text-xs uppercase tracking-[0.2em] text-white/60 md:flex md:right-10 lg:right-14" data-hero-fade>
-          Role para explorar
-        </a>
       </section>
 
       <!-- ================= FAIXA DE TECNOLOGIAS ================= -->
@@ -169,7 +153,10 @@
 
         <div id="featured-project" class="mb-16 md:mb-24"></div>
 
-        <div id="projects" class="grid grid-cols-1 gap-5 md:grid-cols-12 md:gap-6"></div>
+        <div id="projects-pin" class="projects-pin">
+          <div id="projects" class="grid grid-cols-1 gap-5 md:grid-cols-12 md:gap-6"></div>
+          <div class="projects-pin__bar" aria-hidden="true"><span></span></div>
+        </div>
       </section>
 
       <!-- ================= SOBRE / SKILLS ================= -->

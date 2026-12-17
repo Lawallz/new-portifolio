@@ -235,3 +235,40 @@ export function initSectionDots() {
     });
   });
 }
+
+/**
+ * Desktop: a lista de projetos vira uma pista horizontal. A seção fica fixa
+ * na tela e o scroll vertical empurra os cards para o lado.
+ * Devolve a função que desfaz tudo (usada pelo gsap.matchMedia).
+ */
+export function horizontalProjects() {
+  const pin = document.getElementById('projects-pin');
+  const track = document.getElementById('projects');
+  if (!pin || !track) return () => {};
+
+  pin.classList.add('is-horizontal');
+  const bar = pin.querySelector('.projects-pin__bar span');
+  const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
+
+  const tween = gsap.to(track, {
+    x: () => -distance(),
+    ease: 'none',
+    scrollTrigger: {
+      trigger: pin,
+      start: 'top top',
+      end: () => `+=${distance()}`,
+      pin: true,
+      scrub: 0.8,
+      invalidateOnRefresh: true,
+      anticipatePin: 1,
+      onUpdate: (self) => bar && gsap.set(bar, { scaleX: self.progress }),
+    },
+  });
+
+  return () => {
+    tween.scrollTrigger?.kill();
+    tween.kill();
+    gsap.set(track, { clearProps: 'transform' });
+    pin.classList.remove('is-horizontal');
+  };
+}

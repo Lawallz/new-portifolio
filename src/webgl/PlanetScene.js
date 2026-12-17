@@ -1,0 +1,487 @@
+import {
+  WebGLRenderer,
+  Scene,
+  PerspectiveCamera,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Points,
+  ShaderMaterial,
+  AdditiveBlending,
+  NormalBlending,
+  Color,
+  Vector2,
+  Vector3,
+  Group,
+  Mesh,
+  SphereGeometry,
+  RingGeometry,
+  BackSide,
+  DoubleSide,
+  MathUtils,
+  LinearSRGBColorSpace,
+} from 'three';
+import {
+  planetVertex,
+  planetFragment,
+  atmosphereVertex,
+  atmosphereFragment,
+  ringVertex,
+  ringFragment,
+  moonFragment,
+  starVertex,
+  starFragment,
+} from './planetShaders.js';
+
+const COLORS = {
+  deep: '#120f3a',
+  indigo: '#6366f1',
+  violet: '#a855f7',
+  emerald: '#34d399',
+};
+
+/** Cor "crua" para uniforms de ShaderMaterial (sem conversão sRGB → linear). */
+const rawColor = (hex) => new Color().setHex(parseInt(hex.slice(1), 16), LinearSRGBColorSpace);
+
+const RING = { inner: 1.42, outer: 2.45 };
+const smooth = (t) => t * t * (3 - 2 * t);
+
+/**
+ * Cena de fundo: um planeta gasoso estilizado (faixas + tempestade esmeralda),
+ * com atmosfera, anel, lua e campo de estrelas. Cada seção da página é um
+ * "enquadramento" do planeta, e o scroll interpola entre eles.
+ *
+ * Mesma API da cena anterior:
+ *   const scene = new PlanetScene(canvas, { lowPower, reducedMotion });
+ *   scene.reveal();             // entrada
+ *   scene.setScroll(0..1);      // progresso de scroll da página
+ *   scene.setStops([0, a, b, 1]) // onde cada seção começa (0–1)
+ *   scene.destroy();
+ */
+export class PlanetScene {
+  constructor(canvas, { lowPower = false, reducedMotion = false } = {}) {
+    this.canvas = canvas;
+    this.lowPower = lowPower;
+    this.reducedMotion = reducedMotion;
+
+    this.renderer = new WebGLRenderer({
+      canvas,
+      antialias: !lowPower,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setClearColor('#050505', 1);
+    this.dprCap = lowPower ? 1.5 : 2;
+    this.pixelRatio = Math.min(window.devicePixelRatio, this.dprCap);
+
+    this.scene = new Scene();
+    this.camera = new PerspectiveCamera(40, 1, 0.1, 200);
+    this.camera.position.set(0, 0, 9);
+
+    this.width = 1;
+    this.height = 1;
+    this.halfW = 1;
+    this.halfH = 1;
+    this.wide = true;
+    this.time = 0;
+    this.spin = 0;
+    this.intro = 0;
+    this.introTarget = 0;
+    this.scroll = 0;
+    this.scrollTarget = 0;
+    this.stops = [0, 0.2, 0.62, 1];
+    this.pointer = new Vector2();
+    this.pointerSmooth = new Vector2();
+    this.pointerActive = false;
+    this.frames = [];
+
+    this.running = false;
+    this.raf = 0;
+    this.last = 0;
+    this.warmup = 180;
+    this.perfFrames = 0;
+    this.perfAccum = 0;
+    this._resizeTimer = 0;
+
+    this.light = new Vector3(-1.0, 0.45, 0.75).normalize();
+    this.shared = {
+      uTime: { value: 0 },
+      uLight: { value: this.light },
+      uColorA: { value: rawColor(COLORS.indigo) },
+      uColorB: { value: rawColor(COLORS.violet) },
+      uColorC: { value: rawColor(COLORS.emerald) },
+    };
+
+    this._buildStars();
+    this._buildPlanet();
+
+    this._bindEvents();
+    this._applySize();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Construção                                                          */
+  /* ------------------------------------------------------------------ */
+
+  _buildStars() {
+    const count = this.lowPower ? 1400 : 3200;
+    const positions = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const seeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      // Casca esférica ao redor da cena
+      const r = MathUtils.randFloat(30, 80);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(MathUtils.randFloatSpread(2));
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      positions[i * 3 + 2] = r * Math.cos(phi) - 20;
+      sizes[i] = Math.random() < 0.06 ? MathUtils.randFloat(5, 8) : MathUtils.randFloat(1.5, 3.6);
+      seeds[i] = Math.random();
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('aSize', new Float32BufferAttribute(sizes, 1));
+    geometry.setAttribute('aSeed', new Float32BufferAttribute(seeds, 1));
+
+    this.starUniforms = {
+      uTime: this.shared.uTime,
+      uPixelRatio: { value: this.pixelRatio },
+      uFade: { value: 0 },
+    };
+    this.stars = new Points(
+      geometry,
+      new ShaderMaterial({
+        vertexShader: starVertex,
+        fragmentShader: starFragment,
+        uniforms: this.starUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.scene.add(this.stars);
+  }
+
+  _buildPlanet() {
+    const segments = this.lowPower ? 64 : 128;
+
+    // anchor: posição/escala na tela. tilt: inclinação do eixo. spinner: rotação.
+    this.anchor = new Group();
+    this.tilt = new Group();
+    this.tilt.rotation.set(0.32, 0, 0.42);
+    this.anchor.add(this.tilt);
+    this.scene.add(this.anchor);
+
+    this.planetUniforms = {
+      ...this.shared,
+      uDeep: { value: rawColor(COLORS.deep) },
+      uOctaves: { value: this.lowPower ? 3 : 5 },
+      uDim: { value: 1 },
+    };
+    this.planet = new Mesh(
+      new SphereGeometry(1, segments, segments),
+      new ShaderMaterial({
+        vertexShader: planetVertex,
+        fragmentShader: planetFragment,
+        uniforms: this.planetUniforms,
+      }),
+    );
+    this.tilt.add(this.planet);
+
+    this.atmoUniforms = {
+      uLight: this.shared.uLight,
+      uColorA: this.shared.uColorA,
+      uColorB: this.shared.uColorB,
+      uIntensity: { value: 0 },
+    };
+    this.atmosphere = new Mesh(
+      new SphereGeometry(1.22, segments, segments),
+      new ShaderMaterial({
+        vertexShader: atmosphereVertex,
+        fragmentShader: atmosphereFragment,
+        uniforms: this.atmoUniforms,
+        side: BackSide,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.anchor.add(this.atmosphere); // fora do tilt: é uma esfera, não precisa girar
+
+    this.ringUniforms = {
+      uLight: this.shared.uLight,
+      uColorA: this.shared.uColorA,
+      uColorC: this.shared.uColorC,
+      uInner: { value: RING.inner },
+      uOuter: { value: RING.outer },
+      uOpacity: { value: 0 },
+      uCenter: { value: new Vector3() },
+      uRadius: { value: 1 },
+    };
+    this.ring = new Mesh(
+      new RingGeometry(RING.inner, RING.outer, 160, 1),
+      new ShaderMaterial({
+        vertexShader: ringVertex,
+        fragmentShader: ringFragment,
+        uniforms: this.ringUniforms,
+        side: DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: NormalBlending,
+      }),
+    );
+    this.ring.rotation.x = Math.PI / 2;
+    this.tilt.add(this.ring);
+
+    this.moonUniforms = { uLight: this.shared.uLight, uDim: { value: 1 } };
+    this.moon = new Mesh(
+      new SphereGeometry(0.11, 32, 32),
+      new ShaderMaterial({
+        vertexShader: planetVertex,
+        fragmentShader: moonFragment,
+        uniforms: this.moonUniforms,
+      }),
+    );
+    this.anchor.add(this.moon);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* API pública                                                         */
+  /* ------------------------------------------------------------------ */
+
+  reveal() {
+    this.introTarget = 1;
+  }
+
+  setScroll(progress) {
+    this.scrollTarget = MathUtils.clamp(progress, 0, 1);
+  }
+
+  /** Início de cada seção (hero, projetos, sobre, contato) em progresso 0–1. */
+  setStops(stops) {
+    if (Array.isArray(stops) && stops.length === 4) this.stops = stops;
+  }
+
+  start() {
+    if (this.running) return;
+    this.running = true;
+    this.last = performance.now();
+    this.raf = requestAnimationFrame(this._tick);
+  }
+
+  stop() {
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+  }
+
+  destroy() {
+    this.stop();
+    this._unbindEvents();
+    clearTimeout(this._resizeTimer);
+    this.scene.traverse((object) => {
+      object.geometry?.dispose();
+      object.material?.dispose();
+    });
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Eventos                                                             */
+  /* ------------------------------------------------------------------ */
+
+  _bindEvents() {
+    window.addEventListener('pointermove', this._onPointerMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', this._onPointerLeave);
+    window.addEventListener('resize', this._onResize, { passive: true });
+    document.addEventListener('visibilitychange', this._onVisibility);
+    this.canvas.addEventListener('webglcontextlost', this._onContextLost);
+    this.canvas.addEventListener('webglcontextrestored', this._onContextRestored);
+  }
+
+  _unbindEvents() {
+    window.removeEventListener('pointermove', this._onPointerMove);
+    document.documentElement.removeEventListener('pointerleave', this._onPointerLeave);
+    window.removeEventListener('resize', this._onResize);
+    document.removeEventListener('visibilitychange', this._onVisibility);
+    this.canvas.removeEventListener('webglcontextlost', this._onContextLost);
+    this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored);
+  }
+
+  _onPointerMove = (event) => {
+    if (event.pointerType !== 'mouse') return; // no toque, o planeta não "segue o dedo"
+    this.pointer.set((event.clientX / this.width) * 2 - 1, -((event.clientY / this.height) * 2 - 1));
+    this.pointerActive = true;
+  };
+
+  _onPointerLeave = () => {
+    this.pointerActive = false;
+  };
+
+  _onResize = () => {
+    clearTimeout(this._resizeTimer);
+    this._resizeTimer = setTimeout(() => this._applySize(), 100);
+  };
+
+  _onVisibility = () => {
+    if (document.hidden) this.stop();
+    else this.start();
+  };
+
+  _onContextLost = (event) => {
+    event.preventDefault();
+    this.stop();
+  };
+
+  _onContextRestored = () => this.start();
+
+  /* ------------------------------------------------------------------ */
+  /* Layout: um enquadramento do planeta por seção                       */
+  /* ------------------------------------------------------------------ */
+
+  _applySize() {
+    this.width = this.canvas.clientWidth || window.innerWidth;
+    this.height = this.canvas.clientHeight || window.innerHeight;
+    this.pixelRatio = Math.min(window.devicePixelRatio, this.dprCap);
+
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(this.width, this.height, false);
+    this.starUniforms.uPixelRatio.value = this.pixelRatio;
+
+    const aspect = this.width / this.height;
+    this.camera.aspect = aspect;
+    this.camera.updateProjectionMatrix();
+
+    this.halfH = Math.tan(MathUtils.degToRad(this.camera.fov / 2)) * this.camera.position.z;
+    this.halfW = this.halfH * aspect;
+    this.wide = aspect > 1.05;
+
+    const W = this.halfW;
+    const H = this.halfH;
+    // x, y, z (profundidade), s (escala), dim (brilho), ring (opacidade do anel)
+    if (this.wide) {
+      const s = Math.min(1.75, H * 0.62);
+      this.frames = [
+        { x: W * 0.36, y: -H * 0.02, z: 0, s, dim: 1, ring: 1 }, //          hero: grande, à direita
+        { x: W * 0.62, y: H * 0.42, z: -9, s: s * 0.9, dim: 0.5, ring: 0.6 }, // projetos: longe, canto
+        { x: -W * 0.05, y: -H * 0.2 - s * 2.1, z: 0, s: s * 2.1, dim: 1, ring: 0.25 }, // sobre: horizonte
+        { x: W * 0.46, y: H * 0.66, z: -3, s: s * 0.72, dim: 1, ring: 1 }, //    contato: alto, à direita
+      ];
+    } else {
+      const s = MathUtils.clamp(W * 0.5, 0.55, 1.2);
+      this.frames = [
+        { x: W * 0.12, y: H * 0.42, z: 0, s, dim: 1, ring: 1 },
+        { x: W * 0.5, y: H * 0.55, z: -8, s: s * 0.8, dim: 0.45, ring: 0.6 },
+        { x: 0, y: -H * 0.55 - s * 2, z: 0, s: s * 2, dim: 0.7, ring: 0.25 },
+        { x: W * 0.3, y: H * 0.6, z: -2, s: s * 0.8, dim: 1, ring: 1 },
+      ];
+    }
+  }
+
+  /** Interpola entre os enquadramentos conforme o scroll. */
+  _frameAt(p) {
+    const st = this.stops;
+    const f = this.frames;
+    let i = 0;
+    while (i < 2 && p > st[i + 1]) i++;
+    // Fração de cada trecho em que o planeta fica parado antes de seguir viagem
+    // (o hero sai andando já; projetos e "sobre" seguram o quadro enquanto você lê).
+    const hold = [0, 0.75, 0.3][i];
+    const span = Math.max(st[i + 1] - st[i], 0.0001);
+    const local = MathUtils.clamp((p - st[i]) / span, 0, 1);
+    const t = smooth(MathUtils.clamp((local - hold) / (1 - hold), 0, 1));
+    const a = f[i];
+    const b = f[i + 1];
+    return {
+      x: MathUtils.lerp(a.x, b.x, t),
+      y: MathUtils.lerp(a.y, b.y, t),
+      z: MathUtils.lerp(a.z, b.z, t),
+      s: MathUtils.lerp(a.s, b.s, t),
+      dim: MathUtils.lerp(a.dim, b.dim, t),
+      ring: MathUtils.lerp(a.ring, b.ring, t),
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Loop                                                                */
+  /* ------------------------------------------------------------------ */
+
+  _tick = (now) => {
+    if (!this.running) return;
+    this.raf = requestAnimationFrame(this._tick);
+
+    const dt = Math.min((now - this.last) / 1000, 0.05);
+    this.last = now;
+    this._monitorPerformance(dt);
+
+    const motion = this.reducedMotion ? 0.2 : 1;
+    this.time += dt * motion;
+    this.shared.uTime.value = this.time;
+
+    this.intro = MathUtils.damp(this.intro, this.introTarget, 1.6, dt);
+    this.scroll = MathUtils.damp(this.scroll, this.scrollTarget, this.reducedMotion ? 20 : 3.5, dt);
+
+    const follow = this.pointerActive && !this.reducedMotion;
+    this.pointerSmooth.x = MathUtils.damp(this.pointerSmooth.x, follow ? this.pointer.x : 0, 3, dt);
+    this.pointerSmooth.y = MathUtils.damp(this.pointerSmooth.y, follow ? this.pointer.y : 0, 3, dt);
+
+    const fr = this._frameAt(this.scroll);
+    const intro = smooth(MathUtils.clamp(this.intro, 0, 1));
+
+    // Entrada: o planeta sobe de baixo e cresce até o tamanho final
+    this.anchor.position.set(
+      fr.x + this.pointerSmooth.x * 0.18,
+      fr.y - (1 - intro) * this.halfH * 0.9 + this.pointerSmooth.y * 0.12,
+      fr.z,
+    );
+    this.anchor.scale.setScalar(fr.s * (0.7 + intro * 0.3));
+
+    // Rotação própria + o scroll "gira o mundo"
+    this.spin += dt * 0.06 * motion;
+    this.planet.rotation.y = this.spin + this.scroll * Math.PI * 1.6;
+    this.tilt.rotation.x = 0.32 - this.pointerSmooth.y * 0.12;
+    this.tilt.rotation.y = this.pointerSmooth.x * 0.2;
+
+    // Lua em órbita inclinada
+    const orbit = this.time * 0.22 + 1.2;
+    this.moon.position.set(Math.cos(orbit) * 2.7, Math.sin(orbit) * 0.45, Math.sin(orbit) * 2.7);
+
+    // Câmera: leve paralaxe com o mouse
+    this.camera.position.x = this.pointerSmooth.x * 0.25;
+    this.camera.position.y = this.pointerSmooth.y * 0.15;
+    this.camera.lookAt(0, 0, 0);
+
+    // Brilhos
+    this.planetUniforms.uDim.value = fr.dim * (0.25 + intro * 0.75);
+    this.moonUniforms.uDim.value = fr.dim * intro;
+    this.atmoUniforms.uIntensity.value = fr.dim * intro * 1.15;
+    this.ringUniforms.uOpacity.value = fr.ring * intro * 0.85;
+    this.starUniforms.uFade.value = 0.35 + intro * 0.65;
+    this.stars.rotation.y = this.scroll * 0.35;
+    this.stars.position.y = this.scroll * 6;
+
+    // Sombra do planeta no anel
+    this.anchor.updateMatrixWorld();
+    this.anchor.getWorldPosition(this.ringUniforms.uCenter.value);
+    this.ringUniforms.uRadius.value = this.anchor.scale.x;
+
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  /** Se o aparelho não sustenta ~40 fps, reduz o pixel ratio aos poucos. */
+  _monitorPerformance(dt) {
+    if (this.warmup > 0) {
+      this.warmup--;
+      return;
+    }
+    this.perfAccum += dt;
+    if (++this.perfFrames < 90) return;
+    const average = this.perfAccum / this.perfFrames;
+    this.perfFrames = 0;
+    this.perfAccum = 0;
+    if (average > 0.026 && this.pixelRatio > 1) {
+      this.dprCap = Math.max(1, this.pixelRatio - 0.5);
+      this._applySize();
+    }
+  }
+}

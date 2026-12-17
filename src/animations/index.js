@@ -13,6 +13,7 @@ import {
   parallaxWordmark,
   initNavBehaviour,
   initSectionDots,
+  horizontalProjects,
 } from './sections.js';
 
 /** Camadas de cor que acompanham o scroll — ver .scroll-tint no CSS.
@@ -64,20 +65,39 @@ export function initAnimations({ scene, cards, featuredVisual }) {
   initSectionDots();
 
   const mm = gsap.matchMedia();
-  mm.add('(prefers-reduced-motion: no-preference)', () => {
-    initRotator(document.querySelector('[data-rotator]'));
-    parallaxHero();
-    revealHeadings();
-    revealFeatured(featuredVisual);
-    animateProjectCards(cards);
-    revealFadeUps();
-    scrubStatement();
-    countUpStats();
-    drawSkillLines();
-    scrubMarquee();
-    parallaxWordmark();
-    initNavBehaviour();
-  });
+  mm.add(
+    { motion: '(prefers-reduced-motion: no-preference)', desktop: '(min-width: 1024px)' },
+    ({ conditions }) => {
+      if (!conditions.motion) return undefined;
+      initRotator(document.querySelector('[data-rotator]'));
+      parallaxHero();
+      revealHeadings();
+      revealFeatured(featuredVisual);
+      // PC: pista horizontal. Celular: cards surgem um a um, em lista.
+      const undoHorizontal = conditions.desktop ? horizontalProjects() : null;
+      if (!conditions.desktop) animateProjectCards(cards);
+      revealFadeUps();
+      scrubStatement();
+      countUpStats();
+      drawSkillLines();
+      scrubMarquee();
+      parallaxWordmark();
+      initNavBehaviour();
+      return () => undoHorizontal?.();
+    },
+  );
+
+  // Onde cada seção começa, em progresso 0–1: cada uma é um enquadramento do planeta.
+  const updateStops = () => {
+    const max = ScrollTrigger.maxScroll(window) || 1;
+    const top = (id) => {
+      const el = document.getElementById(id);
+      return el ? (el.getBoundingClientRect().top + window.scrollY) / max : 1;
+    };
+    scene?.setStops([0, Math.min(top('work'), 0.98), Math.min(top('about'), 0.99), 1]);
+  };
+  ScrollTrigger.addEventListener('refresh', updateStops);
+  updateStops();
 
   // Alturas mudam quando fontes/SVG terminam de carregar
   const refresh = () => ScrollTrigger.refresh();
@@ -85,6 +105,7 @@ export function initAnimations({ scene, cards, featuredVisual }) {
 
   return () => {
     window.removeEventListener('load', refresh);
+    ScrollTrigger.removeEventListener('refresh', updateStops);
     link.kill();
     mm.revert();
   };

@@ -39,9 +39,9 @@ async function main() {
     isSmallScreen() || (navigator.hardwareConcurrency ?? 8) <= 4 || (navigator.deviceMemory ?? 8) <= 4;
 
   let scene = null;
-  const sceneReady = import('./webgl/ParticleScene.js')
-    .then(({ ParticleScene }) => {
-      scene = new ParticleScene(canvas, { lowPower, reducedMotion });
+  const sceneReady = import('./webgl/PlanetScene.js')
+    .then(({ PlanetScene }) => {
+      scene = new PlanetScene(canvas, { lowPower, reducedMotion });
       scene.renderer.render(scene.scene, scene.camera); // compila os shaders antes da cortina subir
       return scene;
     })
