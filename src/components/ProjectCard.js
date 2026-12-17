@@ -187,7 +187,7 @@ function renderCard(project) {
         <div class="px-3 pb-4 pt-6 md:px-4">
           <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h3 class="project-title font-display text-3xl font-semibold tracking-tight md:text-4xl">${title}</h3>
-            <p class="text-sm text-white/45">${escapeHTML(project.kind)}, ${escapeHTML(project.year)}</p>
+            <p class="text-sm text-white/60">${escapeHTML(project.kind)}, ${escapeHTML(project.year)}</p>
           </div>
           <p class="mt-3 max-w-[52ch] leading-relaxed text-white/60">${escapeHTML(project.description)}</p>
           <ul class="mt-5 flex flex-wrap gap-2" aria-label="Tecnologias usadas">${renderTags(project)}</ul>

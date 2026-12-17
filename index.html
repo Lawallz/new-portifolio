@@ -24,7 +24,7 @@
 
     <!-- ================= PRELOADER ================= -->
     <div id="preloader" aria-hidden="true">
-      <span class="font-display text-sm uppercase tracking-[0.2em] text-white/40">Pedro Lawall</span>
+      <span class="font-display text-sm uppercase tracking-[0.2em] text-white/60">Pedro Lawall</span>
       <span id="preloader-count" class="text-6xl text-white/90 md:text-8xl">00</span>
       <span id="preloader-bar"></span>
     </div>
@@ -74,7 +74,15 @@
         >
           Vamos conversar
         </a>
+        <button type="button" class="menu-toggle md:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir menu">
+          <span></span><span></span>
+        </button>
       </div>
+      <nav id="mobile-menu" class="mobile-menu md:hidden" aria-label="Menu mobile" hidden>
+        <a href="#work">Projetos</a>
+        <a href="#about">Sobre</a>
+        <a href="#contact">Contato</a>
+      </nav>
     </header>
 
     <main id="main" class="content-layer">
@@ -133,7 +141,7 @@
           </div>
         </div>
 
-        <a href="#work" class="scroll-cue absolute bottom-10 right-6 hidden items-center gap-3 text-xs uppercase tracking-[0.2em] text-white/35 md:flex md:right-10 lg:right-14" data-hero-fade>
+        <a href="#work" class="scroll-cue absolute bottom-10 right-6 hidden items-center gap-3 text-xs uppercase tracking-[0.2em] text-white/60 md:flex md:right-10 lg:right-14" data-hero-fade>
           Role para explorar
         </a>
       </section>
@@ -231,7 +239,7 @@
           <p id="footer-wordmark" aria-hidden="true">Vamos criar</p>
         </div>
 
-        <div class="flex flex-col gap-4 border-t border-white/10 py-8 text-sm text-white/40 md:flex-row md:items-center md:justify-between">
+        <div class="flex flex-col gap-4 border-t border-white/10 py-8 text-sm text-white/60 md:flex-row md:items-center md:justify-between">
           <p>© <span id="year"></span> <span data-site="name"></span>. Todos os direitos reservados.</p>
           <p>
             Horário local:

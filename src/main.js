@@ -13,6 +13,7 @@ import { initCopyEmail } from './components/copyEmail.js';
 import { initLocalTime } from './components/localTime.js';
 import { refreshGithubStats } from './components/githubStats.js';
 import { initScramble } from './components/scramble.js';
+import { initMobileMenu } from './components/mobileMenu.js';
 
 import { runPreloader } from './animations/preloader.js';
 import { prepareHero, playHeroIntro } from './animations/hero.js';
@@ -52,7 +53,9 @@ async function main() {
 
   // 3) Preloader: some assim que fontes + cena 3D estiverem prontas (com piso e teto de tempo).
   const minimumDelay = new Promise((resolve) => setTimeout(resolve, reducedMotion ? 0 : 700));
-  const ready = Promise.all([document.fonts.ready, sceneReady, minimumDelay]);
+  // Teto de 3,5 s: num aparelho lento a cortina sobe mesmo sem a cena 3D pronta.
+  const maxWait = new Promise((resolve) => setTimeout(resolve, 3500));
+  const ready = Promise.race([Promise.all([document.fonts.ready, sceneReady, minimumDelay]), maxWait]);
   await runPreloader(ready);
 
   // 4) Scroll suave + progresso ligado ao scroll (funciona mesmo sem a cena 3D).
@@ -71,6 +74,7 @@ async function main() {
   onCleanup(initAnimations({ scene, cards, featuredVisual }));
   onCleanup(initTilt(featuredVisual ? [...cards, featuredVisual] : cards));
   onCleanup(initCursor());
+  onCleanup(initMobileMenu());
   onCleanup(initMagnetic(document.querySelectorAll('[data-magnetic]')));
   onCleanup(initCopyEmail(site.email));
   onCleanup(initLocalTime(document.getElementById('local-time'), site.timezone));
