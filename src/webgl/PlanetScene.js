@@ -42,6 +42,8 @@ import {
   finalPass,
   shockVertex,
   shockFragment,
+  nebulaVertex,
+  nebulaFragment,
 } from './planetShaders.js';
 
 const COLORS = {
@@ -132,6 +134,8 @@ export class PlanetScene {
 
     this._buildStars();
     this._buildPlanet();
+    this._buildSatellites();
+    this._buildNebula();
     this._buildComposer();
 
     this._bindEvents();
@@ -201,6 +205,9 @@ export class PlanetScene {
       uDeep: { value: rawColor(COLORS.deep) },
       uOctaves: { value: this.lowPower ? 3 : 5 },
       uDim: { value: 1 },
+      uSeed: { value: 0 },
+      uStorm: { value: 1 },
+      uBands: { value: 1 },
     };
     this.planet = new Mesh(
       new SphereGeometry(1, segments, segments),
@@ -283,6 +290,133 @@ export class PlanetScene {
     );
     this.shockRing.visible = false;
     this.anchor.add(this.shockRing);
+  }
+
+  /**
+   * Planetas menores que cruzam a tela em seções diferentes do scroll.
+   * at: progresso (0–1) em que o planeta passa pelo centro vertical da tela.
+   * fx: posição horizontal (fração da meia-largura). speed: quanto ele "sobe"
+   * por unidade de scroll (maior = parece mais perto).
+   */
+  _buildSatellites() {
+    const segments = this.lowPower ? 32 : 64;
+    const configs = [
+      { // gelado esmeralda, cruza a entrada dos projetos pela esquerda
+        at: 0.3, fx: -0.68, z: -5, size: 0.55, speed: 30, seed: 3.1, bands: 1.6,
+        deep: '#03211c', a: '#34d399', b: '#a5f3fc', c: '#6366f1', ring: false,
+      },
+      { // magenta com anel fino, passa pela direita no meio da pista
+        at: 0.72, fx: 0.7, z: -8, size: 0.75, speed: 24, seed: 7.4, bands: 0.7,
+        deep: '#2a0a3a', a: '#c026d3', b: '#f0abfc', c: '#34d399', ring: true,
+      },
+      { // pequeno e distante, índigo pálido, no "Sobre"
+        at: 0.9, fx: -0.55, z: -16, size: 0.5, speed: 16, seed: 12.7, bands: 2.2,
+        deep: '#0b1033', a: '#818cf8', b: '#e0e7ff', c: '#a855f7', ring: false,
+      },
+    ];
+
+    this.satellites = configs.map((cfg) => {
+      const group = new Group();
+      const uniforms = {
+        uTime: this.shared.uTime,
+        uLight: this.shared.uLight,
+        uDeep: { value: rawColor(cfg.deep) },
+        uColorA: { value: rawColor(cfg.a) },
+        uColorB: { value: rawColor(cfg.b) },
+        uColorC: { value: rawColor(cfg.c) },
+        uOctaves: { value: this.lowPower ? 2 : 4 },
+        uDim: { value: 0 },
+        uSeed: { value: cfg.seed },
+        uStorm: { value: 0 },
+        uBands: { value: cfg.bands },
+      };
+      const body = new Mesh(
+        new SphereGeometry(1, segments, segments),
+        new ShaderMaterial({ vertexShader: planetVertex, fragmentShader: planetFragment, uniforms }),
+      );
+      body.rotation.z = MathUtils.randFloatSpread(0.8);
+      group.add(body);
+
+      const atmoUniforms = {
+        uLight: this.shared.uLight,
+        uColorA: uniforms.uColorA,
+        uColorB: uniforms.uColorB,
+        uIntensity: { value: 0 },
+      };
+      group.add(
+        new Mesh(
+          new SphereGeometry(1.2, segments, segments),
+          new ShaderMaterial({
+            vertexShader: atmosphereVertex,
+            fragmentShader: atmosphereFragment,
+            uniforms: atmoUniforms,
+            side: BackSide,
+            transparent: true,
+            depthWrite: false,
+            blending: AdditiveBlending,
+          }),
+        ),
+      );
+
+      let ringUniforms = null;
+      if (cfg.ring) {
+        ringUniforms = {
+          uLight: this.shared.uLight,
+          uColorA: uniforms.uColorB,
+          uColorC: uniforms.uColorC,
+          uInner: { value: 1.5 },
+          uOuter: { value: 2.1 },
+          uOpacity: { value: 0 },
+          uCenter: { value: new Vector3() },
+          uRadius: { value: cfg.size },
+        };
+        const ring = new Mesh(
+          new RingGeometry(1.5, 2.1, 128, 1),
+          new ShaderMaterial({
+            vertexShader: ringVertex,
+            fragmentShader: ringFragment,
+            uniforms: ringUniforms,
+            side: DoubleSide,
+            transparent: true,
+            depthWrite: false,
+          }),
+        );
+        ring.rotation.set(Math.PI / 2 - 0.35, 0.2, 0);
+        group.add(ring);
+      }
+
+      group.scale.setScalar(cfg.size);
+      this.scene.add(group);
+      return { cfg, group, body, uniforms, atmoUniforms, ringUniforms };
+    });
+  }
+
+  /** Nuvem de gás colorida bem ao fundo, atrás das estrelas (só desktop). */
+  _buildNebula() {
+    this.nebula = null;
+    if (this.lowPower) return;
+    this.nebulaUniforms = {
+      uTime: this.shared.uTime,
+      uScroll: { value: 0 },
+      uOpacity: { value: 0 },
+      uColorA: { value: rawColor('#1e1b4b') },
+      uColorB: { value: rawColor('#4c1d95') },
+      uColorC: { value: rawColor('#064e3b') },
+    };
+    this.nebula = new Mesh(
+      new PlaneGeometry(260, 150),
+      new ShaderMaterial({
+        vertexShader: nebulaVertex,
+        fragmentShader: nebulaFragment,
+        uniforms: this.nebulaUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.nebula.position.z = -70;
+    this.nebula.renderOrder = -1;
+    this.scene.add(this.nebula);
   }
 
   /**
@@ -594,6 +728,31 @@ export class PlanetScene {
     this.starUniforms.uWarp.value = warp;
     this.stars.rotation.y = this.scroll * 0.35;
     this.stars.position.y = this.scroll * 6;
+
+    // Planetas menores: atravessam a tela de baixo pra cima com o scroll
+    for (const sat of this.satellites) {
+      const { cfg, group, body, uniforms, atmoUniforms, ringUniforms } = sat;
+      const y = (this.scroll - cfg.at) * cfg.speed;
+      group.position.set(
+        // meia-largura visível cresce com a distância até a câmera (z de repouso = 9)
+        cfg.fx * this.halfW * ((9 - cfg.z) / 9) + this.pointerSmooth.x * 0.3,
+        y + this.pointerSmooth.y * 0.2,
+        cfg.z,
+      );
+      body.rotation.y = this.time * 0.08 + cfg.seed + this.scroll * 3;
+      const near = MathUtils.clamp(1 - Math.abs(y) / (this.halfH * 2.6), 0, 1);
+      uniforms.uDim.value = intro * (0.4 + near * 0.6);
+      atmoUniforms.uIntensity.value = intro * (0.4 + near * 0.7);
+      if (ringUniforms) {
+        ringUniforms.uOpacity.value = intro * 0.7;
+        group.updateMatrixWorld();
+        group.getWorldPosition(ringUniforms.uCenter.value);
+      }
+    }
+    if (this.nebula) {
+      this.nebulaUniforms.uScroll.value = this.scroll;
+      this.nebulaUniforms.uOpacity.value = 0.55 * intro + warp * 0.35;
+    }
 
     // Sombra do planeta no anel
     this.anchor.updateMatrixWorld();

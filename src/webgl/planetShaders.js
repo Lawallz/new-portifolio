@@ -71,6 +71,9 @@ export const planetFragment = /* glsl */ `
 uniform float uTime;
 uniform float uOctaves;
 uniform float uDim;
+uniform float uSeed;   // desloca o ruído: cada planeta tem seu próprio "clima"
+uniform float uStorm;  // 0 = sem a grande tempestade
+uniform float uBands;  // multiplica a frequência das faixas
 uniform vec3 uLight;
 uniform vec3 uDeep;
 uniform vec3 uColorA;
@@ -109,7 +112,7 @@ void main(){
   vec3 sp = (vObj - normalize(vec3(0.55, -0.32, 0.77))) * vec3(1.0, 2.1, 1.0);
   float storm = smoothstep(0.32, 0.04, length(sp));
   float swirl = fbm(vObj * 5.0 + vec3(uTime * 0.04));
-  col = mix(col, uColorC, storm * (0.55 + swirl * 0.35));
+  col = mix(col, uColorC, storm * uStorm * (0.55 + swirl * 0.35));
 
   // Luz: terminador suave + lado noturno quase preto
   float ndl = dot(N, L);
@@ -320,5 +323,36 @@ void main(){
   vec3 col = mix(uColorC, uColorA, uLife);
   float fade = pow(1.0 - uLife, 1.6);
   gl_FragColor = vec4(col * (ring + inner) * fade * 2.2, 1.0);
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/* Nebulosa de fundo (plano grande, ruído de baixa frequência)          */
+/* ------------------------------------------------------------------ */
+
+export const nebulaVertex = /* glsl */ `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+
+export const nebulaFragment = /* glsl */ `
+uniform float uTime;
+uniform float uScroll;
+uniform float uOpacity;
+uniform vec3 uColorA;
+uniform vec3 uColorB;
+uniform vec3 uColorC;
+varying vec2 vUv;
+${noise}
+float fbm3(vec3 p){ return snoise(p) * 0.55 + snoise(p * 2.1) * 0.3 + snoise(p * 4.3) * 0.15; }
+void main(){
+  vec2 uv = vUv * vec2(2.6, 1.5) + vec2(0.0, uScroll * 1.2);
+  float n = fbm3(vec3(uv, uTime * 0.01));
+  float m = fbm3(vec3(uv * 1.7 + 4.0, uTime * 0.008));
+  float cloud = smoothstep(0.05, 0.75, n * 0.5 + 0.5) * smoothstep(-0.2, 0.6, m);
+  vec3 col = mix(uColorA, uColorB, smoothstep(-0.4, 0.5, m));
+  col = mix(col, uColorC, smoothstep(0.35, 0.8, n) * 0.6);
+  float edge = smoothstep(0.0, 0.25, vUv.x) * smoothstep(1.0, 0.75, vUv.x) * smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
+  gl_FragColor = vec4(col * cloud * edge * uOpacity, 1.0);
 }
 `;

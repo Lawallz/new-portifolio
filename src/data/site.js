@@ -37,7 +37,7 @@ export const site = {
   facts: [
     { term: 'Base', description: 'São Paulo, Brasil' },
     { term: 'Foco atual', description: 'ADS no IFSP • fullstack com React, Node.js e PostgreSQL' },
-    { term: 'No ar agora', description: '3 projetos publicados na Vercel' },
+    { term: 'Hospedagem', description: 'Sites publicados na Cloudflare, com domínio próprio' },
   ],
 
   // Só o que dá pra comprovar em algum repositório real (ver README do projeto).
