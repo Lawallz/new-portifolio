@@ -45,6 +45,7 @@ import {
   nebulaVertex,
   nebulaFragment,
 } from './planetShaders.js';
+import { Fleet } from './Fleet.js';
 
 const COLORS = {
   deep: '#120f3a',
@@ -136,6 +137,7 @@ export class PlanetScene {
     this._buildPlanet();
     this._buildSatellites();
     this._buildNebula();
+    this.fleet = new Fleet(this.scene, { lowPower, reducedMotion, light: this.light });
     this._buildComposer();
 
     this._bindEvents();
@@ -301,6 +303,14 @@ export class PlanetScene {
   _buildSatellites() {
     const segments = this.lowPower ? 32 : 64;
     const configs = [
+      { // ciano gelado bem ao fundo, acima do nome, na abertura
+        at: 0, fy: 0.62, fx: -0.12, z: -22, size: 0.75, speed: 9, seed: 21.3, bands: 1.3,
+        deep: '#062a33', a: '#22d3ee', b: '#e0f2fe', c: '#818cf8', ring: false,
+      },
+      { // esmeralda pequenino no canto de baixo da abertura
+        at: 0, fy: -0.72, fx: 0.18, z: -12, size: 0.3, speed: 14, seed: 5.9, bands: 2.4,
+        deep: '#052e16', a: '#10b981', b: '#bbf7d0', c: '#22d3ee', ring: false,
+      },
       { // gelado esmeralda, cruza a entrada dos projetos pela esquerda
         at: 0.3, fx: -0.68, z: -5, size: 0.55, speed: 30, seed: 3.1, bands: 1.6,
         deep: '#03211c', a: '#34d399', b: '#a5f3fc', c: '#6366f1', ring: false,
@@ -485,6 +495,8 @@ export class PlanetScene {
       object.material?.dispose();
     });
     this.composer?.dispose();
+    this.fleet?.glow.dispose();
+    this.fleet?.trail.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }
@@ -610,7 +622,7 @@ export class PlanetScene {
     if (this.wide) {
       const s = Math.min(1.75, H * 0.62);
       this.frames = [
-        { x: W * 0.36, y: -H * 0.02, z: 0, s, dim: 1, ring: 1 }, //          hero: grande, à direita
+        { x: W * 0.64, y: -H * 0.08, z: 0, s: s * 1.22, dim: 1, ring: 1 }, // hero: enorme, cortado pela borda direita
         { x: 0, y: -H * 0.1, z: 2.6, s: s * 3.3, dim: 1.15, ring: 0 }, //       mergulho: a superfície ocupa a tela
         { x: W * 0.62, y: H * 0.42, z: -9, s: s * 0.9, dim: 0.5, ring: 0.6 }, // projetos: longe, canto
         { x: -W * 0.05, y: -H * 0.2 - s * 2.1, z: 0, s: s * 2.1, dim: 1, ring: 0.25 }, // sobre: horizonte
@@ -619,7 +631,7 @@ export class PlanetScene {
     } else {
       const s = MathUtils.clamp(W * 0.5, 0.55, 1.2);
       this.frames = [
-        { x: W * 0.12, y: H * 0.42, z: 0, s, dim: 1, ring: 1 },
+        { x: W * 0.42, y: H * 0.45, z: 0, s: s * 1.15, dim: 1, ring: 1 },
         { x: 0, y: 0, z: 2.6, s: 5.2, dim: 1.15, ring: 0 },
         { x: W * 0.5, y: H * 0.55, z: -8, s: s * 0.8, dim: 0.45, ring: 0.6 },
         { x: 0, y: -H * 0.55 - s * 2, z: 0, s: s * 2, dim: 0.7, ring: 0.25 },
@@ -751,15 +763,17 @@ export class PlanetScene {
     // Planetas menores: atravessam a tela de baixo pra cima com o scroll
     for (const sat of this.satellites) {
       const { cfg, group, body, uniforms, atmoUniforms, ringUniforms } = sat;
-      const y = (this.scroll - cfg.at) * cfg.speed;
+      const depth = (9 - cfg.z) / 9;
+      const y = (cfg.fy ?? 0) * this.halfH * depth + (this.scroll - cfg.at) * cfg.speed;
       group.position.set(
         // meia-largura visível cresce com a distância até a câmera (z de repouso = 9)
-        cfg.fx * this.halfW * ((9 - cfg.z) / 9) + this.pointerSmooth.x * 0.3,
+        cfg.fx * this.halfW * depth + this.pointerSmooth.x * 0.3,
         y + this.pointerSmooth.y * 0.2,
         cfg.z,
       );
       body.rotation.y = this.time * 0.08 + cfg.seed + this.scroll * 3;
-      const near = MathUtils.clamp(1 - Math.abs(y) / (this.halfH * 2.6), 0, 1);
+      const travel = (this.scroll - cfg.at) * cfg.speed; // brilho máximo no momento da passagem
+      const near = MathUtils.clamp(1 - Math.abs(travel) / (this.halfH * 2.6), 0, 1);
       uniforms.uDim.value = intro * (0.4 + near * 0.6);
       atmoUniforms.uIntensity.value = intro * (0.4 + near * 0.7);
       if (ringUniforms) {
@@ -768,6 +782,8 @@ export class PlanetScene {
         group.getWorldPosition(ringUniforms.uCenter.value);
       }
     }
+    this.fleet.update(dt, { halfW: this.halfW, halfH: this.halfH, warp, intro });
+
     if (this.nebula) {
       this.nebulaUniforms.uScroll.value = this.scroll;
       this.nebulaUniforms.uOpacity.value = 0.55 * intro + warp * 0.35;
