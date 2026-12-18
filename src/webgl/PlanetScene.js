@@ -46,6 +46,8 @@ import {
   nebulaFragment,
 } from './planetShaders.js';
 import { Fleet } from './Fleet.js';
+import { DirectionalLight, AmbientLight, PMREMGenerator } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const COLORS = {
   deep: '#120f3a',
@@ -137,7 +139,8 @@ export class PlanetScene {
     this._buildPlanet();
     this._buildSatellites();
     this._buildNebula();
-    this.fleet = new Fleet(this.scene, { lowPower, reducedMotion, light: this.light });
+    this._buildLighting();
+    this.fleet = new Fleet(this.scene, { lowPower, reducedMotion, light: this.light, encode: !lowPower });
     this._buildComposer();
 
     this._bindEvents();
@@ -401,6 +404,23 @@ export class PlanetScene {
     });
   }
 
+  /**
+   * Luz e reflexo de ambiente para os materiais PBR (só as naves usam).
+   * Os shaders do planeta calculam a própria luz e ignoram tudo isso.
+   */
+  _buildLighting() {
+    const sun = new DirectionalLight('#ffffff', 3.2);
+    sun.position.copy(this.light).multiplyScalar(30);
+    const rim = new DirectionalLight('#a855f7', 1.6);
+    rim.position.set(20, -6, -25);
+    this.scene.add(sun, rim, new AmbientLight('#4c3d99', 0.5));
+    const pmrem = new PMREMGenerator(this.renderer);
+    this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    this.scene.environment = this.envMap;
+    this.scene.environmentIntensity = 0.85;
+  }
+
   /** Nuvem de gás colorida bem ao fundo, atrás das estrelas (só desktop). */
   _buildNebula() {
     this.nebula = null;
@@ -496,6 +516,7 @@ export class PlanetScene {
     });
     this.composer?.dispose();
     this.fleet?.glow.dispose();
+    this.envMap?.dispose();
     this.fleet?.trail.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

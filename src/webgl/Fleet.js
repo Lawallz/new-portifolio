@@ -4,11 +4,6 @@ import {
   Sprite,
   SpriteMaterial,
   MeshBasicMaterial,
-  ShaderMaterial,
-  ConeGeometry,
-  BoxGeometry,
-  CylinderGeometry,
-  SphereGeometry,
   PlaneGeometry,
   CanvasTexture,
   AdditiveBlending,
@@ -17,25 +12,7 @@ import {
   MathUtils,
   LinearSRGBColorSpace,
 } from 'three';
-import { planetVertex } from './planetShaders.js';
-
-/* Casco: sombreado simples com a mesma luz do planeta + borda violeta */
-const hullFragment = /* glsl */ `
-uniform vec3 uLight;
-uniform vec3 uBase;
-uniform vec3 uRim;
-uniform float uDim;
-varying vec3 vNormalW;
-varying vec3 vWorld;
-void main(){
-  vec3 N = normalize(vNormalW);
-  vec3 V = normalize(cameraPosition - vWorld);
-  float ndl = smoothstep(-0.2, 0.9, dot(N, normalize(uLight)));
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.2);
-  vec3 col = uBase * (0.18 + ndl * 1.1) + uRim * rim * 1.2;
-  gl_FragColor = vec4(col * uDim, 1.0);
-}
-`;
+import { buildFighter, buildCruiser } from './ships.js';
 
 const raw = (hex) => new Color().setHex(parseInt(hex.slice(1), 16), LinearSRGBColorSpace);
 
@@ -81,7 +58,8 @@ function trailTexture() {
  * Tudo aponta para +X no espaço local; naves que vão para a esquerda giram 180°.
  */
 export class Fleet {
-  constructor(scene, { lowPower = false, reducedMotion = false, light }) {
+  constructor(scene, { lowPower = false, reducedMotion = false, light, encode = false }) {
+    this.encode = encode; // cena renderizada num alvo linear: converte as naves para sRGB no shader
     this.scene = scene;
     this.reducedMotion = reducedMotion;
     this.glow = glowTexture();
@@ -105,14 +83,6 @@ export class Fleet {
 
   /* ---------------------------------------------------------------- */
 
-  _hullMaterial(base, rim) {
-    return new ShaderMaterial({
-      vertexShader: planetVertex,
-      fragmentShader: hullFragment,
-      uniforms: { uLight: { value: this.light }, uBase: { value: raw(base) }, uRim: { value: raw(rim) }, uDim: { value: 1 } },
-    });
-  }
-
   _sprite(color, scale) {
     const s = new Sprite(
       new SpriteMaterial({ map: this.glow, color, blending: AdditiveBlending, depthWrite: false, transparent: true }),
@@ -129,65 +99,65 @@ export class Fleet {
     return m;
   }
 
+  /** Converte a saída dos materiais PBR para sRGB (o pós-processamento não tem OutputPass). */
+  _encode(model) {
+    if (!this.encode) return;
+    model.traverse((o) => {
+      const mat = o.material;
+      if (!mat || !(mat.isMeshStandardMaterial || mat.isMeshBasicMaterial)) return;
+      mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <dithering_fragment>',
+          '#include <dithering_fragment>\n  gl_FragColor = sRGBTransferOETF(gl_FragColor);',
+        );
+      };
+      mat.needsUpdate = true;
+    });
+  }
+
   _makeShip({ kind, wait, squad = -1 }) {
     const cruiser = kind === 'cruiser';
     const root = new Group(); //  posição + direção
-    const body = new Group(); //  inclinação nas curvas
+    const body = new Group(); //  rolagem nas curvas
     root.add(body);
 
-    const hull = this._hullMaterial(cruiser ? '#2a2550' : '#3b3566', cruiser ? '#6366f1' : '#a855f7');
-    const add = (geo, x, y, z) => {
-      const m = new Mesh(geo, hull);
-      m.position.set(x, y, z);
-      body.add(m);
-      return m;
-    };
+    const palettes = [
+      ['#8b5cf6', '#5eead4'],
+      ['#6366f1', '#34d399'],
+      ['#a855f7', '#67e8f9'],
+      ['#10b981', '#a5b4fc'],
+    ];
+    const [accent, engineColor] = cruiser ? ['#4f46e5', '#93c5fd'] : palettes[this.ships.length % palettes.length];
+    const model = cruiser ? buildCruiser({ engine: engineColor }) : buildFighter({ accent, engine: engineColor, seed: 7 + this.ships.length * 3 });
+    this._encode(model);
+    body.add(model);
 
-    if (cruiser) {
-      // Cruzador: casco comprido em blocos + torre
-      add(new BoxGeometry(2.4, 0.22, 0.5), 0, 0, 0);
-      add(new BoxGeometry(1.2, 0.18, 0.9), -0.4, -0.05, 0);
-      add(new BoxGeometry(0.4, 0.3, 0.25), -0.2, 0.22, 0);
-      const nose = new ConeGeometry(0.25, 0.7, 4);
-      nose.rotateZ(-Math.PI / 2);
-      add(nose, 1.55, 0, 0);
-    } else {
-      // Caça: fuselagem em cone, asas, deriva e cabine
-      const fuselage = new ConeGeometry(0.15, 0.95, 6);
-      fuselage.rotateZ(-Math.PI / 2);
-      add(fuselage, 0, 0, 0);
-      add(new BoxGeometry(0.34, 0.025, 0.8), -0.14, 0, 0);
-      add(new BoxGeometry(0.24, 0.24, 0.02), -0.3, 0.11, 0);
-      const engine = new CylinderGeometry(0.07, 0.09, 0.18, 8);
-      engine.rotateZ(Math.PI / 2);
-      add(engine, -0.44, 0, 0);
-      const cockpit = new Mesh(new SphereGeometry(0.07, 12, 8), new MeshBasicMaterial({ color: '#a5f3fc' }));
-      cockpit.scale.set(1.6, 0.8, 0.9);
-      cockpit.position.set(0.12, 0.07, 0);
-      body.add(cockpit);
+    // Brilho e rastro em cada bocal
+    const flames = [];
+    const trails = [];
+    for (const e of model.userData.engines) {
+      const flame = this._sprite(engineColor, cruiser ? 0.9 : 0.5);
+      flame.position.set(e.x, 0, e.y);
+      const trail = this._trailMesh(engineColor);
+      trail.position.set(e.x, 0, e.y);
+      body.add(flame, trail);
+      flames.push(flame);
+      trails.push(trail);
     }
 
-    const tail = cruiser ? -1.25 : -0.54;
-    const engineColor = cruiser ? '#818cf8' : '#34d399';
-    const flame = this._sprite(engineColor, cruiser ? 1.1 : 0.55);
-    flame.position.set(tail, 0, 0);
-    body.add(flame);
-
-    const trail = this._trailMesh(engineColor);
-    trail.position.set(tail, 0, 0);
-    body.add(trail);
-
-    // Luzes de navegação piscando nas pontas
-    const red = this._sprite('#f43f5e', cruiser ? 0.35 : 0.18);
-    const green = this._sprite('#34d399', cruiser ? 0.35 : 0.18);
-    red.position.set(cruiser ? 0.3 : -0.14, cruiser ? 0.12 : 0, cruiser ? 0.5 : 0.42);
-    green.position.set(cruiser ? 0.3 : -0.14, cruiser ? 0.12 : 0, cruiser ? -0.5 : -0.42);
+    // Luzes de navegação piscando nas pontas das asas
+    const tip = model.userData.wingTips;
+    const red = this._sprite('#f43f5e', cruiser ? 0.4 : 0.22);
+    const green = this._sprite('#34d399', cruiser ? 0.4 : 0.22);
+    red.position.set(cruiser ? -1.6 : -0.6, 0, tip);
+    green.position.set(cruiser ? -1.6 : -0.6, 0, -tip);
     body.add(red, green);
 
     root.visible = false;
-    root.scale.setScalar(cruiser ? 3 : 1.7);
+    root.scale.setScalar(cruiser ? 1.6 : 0.85);
     this.scene.add(root);
-    return { kind, squad, root, body, flame, trail, red, green, hull, tail, active: false, wait, vx: 0, vy: 0, dir: 1, phase: Math.random() * 10 };
+    const tail = model.userData.engines[0].x;
+    return { kind, squad, spin: model.userData.spin, root, body, flames, trails, red, green, tail, active: false, wait, vx: 0, vy: 0, dir: 1, phase: Math.random() * 10 };
   }
 
   /** Lança a esquadrilha em formação de V, todos com a mesma rota. */
@@ -286,16 +256,19 @@ export class Fleet {
       ship.root.position.x += ship.vx * dt * pace;
       ship.root.position.y += ship.vy * dt * pace;
       // leve rolagem, como se ajustasse a rota
-      ship.body.rotation.x = 0.55 + Math.sin(this.time * 0.9 + ship.phase) * 0.3;
+      ship.body.rotation.x = ship.kind === 'cruiser' ? 0.35 + Math.sin(this.time * 0.3) * 0.05 : 0.6 + Math.sin(this.time * 0.9 + ship.phase) * 0.25;
       // rastro: mais longo com a velocidade de dobra
-      const len = (ship.kind === 'cruiser' ? 3 : 1.6) * (1 + view.warp * 3);
-      ship.trail.scale.set(len, ship.kind === 'cruiser' ? 0.35 : 0.12, 1);
-      ship.trail.position.x = ship.tail - len / 2;
-      ship.flame.material.opacity = 0.75 + Math.sin(this.time * 30 + ship.phase) * 0.25;
+      const len = (ship.kind === 'cruiser' ? 3.5 : 1.8) * (1 + view.warp * 3);
+      const flicker = 0.75 + Math.sin(this.time * 30 + ship.phase) * 0.25;
+      ship.trails.forEach((trail) => {
+        trail.scale.set(len, ship.kind === 'cruiser' ? 0.3 : 0.13, 1);
+        trail.position.x = ship.tail - len / 2;
+      });
+      ship.flames.forEach((flame) => (flame.material.opacity = flicker));
+      if (ship.spin) ship.spin.rotation.x += dt * 0.35; // anel habitacional girando
       const blink = Math.sin(this.time * 4 + ship.phase) > 0.6 ? 1 : 0.1;
       ship.red.material.opacity = blink;
       ship.green.material.opacity = 1.1 - blink;
-      ship.hull.uniforms.uDim.value = view.intro;
 
       if (Math.abs(ship.root.position.x) > ship.limit && Math.sign(ship.root.position.x) === ship.dir) {
         ship.active = false;
