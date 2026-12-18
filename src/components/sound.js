@@ -171,6 +171,23 @@ class SpaceAudio {
     burst.stop(now + 1.1);
   }
 
+  /** Disparo de laser (modo piloto). */
+  zap() {
+    if (!this.enabled) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1500, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.14);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    osc.connect(g).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
   /** Nota curta e cristalina (hover nos projetos). */
   blip() {
     if (!this.enabled) return;
@@ -215,12 +232,16 @@ export function initSound() {
     audio.toggle();
   };
   const onShock = () => audio.boom();
+  const onFire = () => audio.zap();
+  const onHit = () => audio.boom();
   const onPreview = () => audio.blip();
   const previews = document.querySelectorAll('.project-preview');
 
   button.addEventListener('click', onClick);
   document.addEventListener('keydown', onKey);
   document.addEventListener('planetshock', onShock);
+  document.addEventListener('pilot:fire', onFire);
+  document.addEventListener('pilot:hit', onHit);
   previews.forEach((el) => el.addEventListener('pointerenter', onPreview));
 
   return () => {
@@ -228,6 +249,8 @@ export function initSound() {
     button.removeEventListener('click', onClick);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('planetshock', onShock);
+    document.removeEventListener('pilot:fire', onFire);
+    document.removeEventListener('pilot:hit', onHit);
     previews.forEach((el) => el.removeEventListener('pointerenter', onPreview));
   };
 }

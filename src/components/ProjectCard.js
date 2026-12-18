@@ -141,17 +141,17 @@ const ART = {
 /* ---------------------------------------------------------------------- */
 
 function renderPreview(project, accent) {
-  const target = project.live || project.repo || '#';
+  const target = `#/projeto/${project.id}`;
   const media = project.image
     ? `<img class="preview-art" src="${escapeHTML(project.image)}" alt="Prévia do projeto ${escapeHTML(project.title)}" loading="lazy" decoding="async" />`
     : (ART[project.variant] ?? ART.mesh)(project.id, accent.hex, accent.second);
 
   return `
-    <a class="project-preview ${escapeHTML(project.aspect || 'aspect-[16/10]')}" href="${escapeHTML(target)}" target="_blank" rel="noopener noreferrer"
-       aria-label="Abrir ${escapeHTML(project.title)} em nova aba" data-cursor="Abrir">
+    <a class="project-preview ${escapeHTML(project.aspect || 'aspect-[16/10]')}" href="${escapeHTML(target)}" data-case="${escapeHTML(project.id)}"
+       aria-label="Ver estudo de caso: ${escapeHTML(project.title)}" data-cursor="Ver case">
       <div class="preview-media">${media}</div>
       <div class="preview-chrome" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
-      <span class="preview-cta" aria-hidden="true">Ver projeto ${icons.arrowUpRight(13)}</span>
+      <span class="preview-cta" aria-hidden="true">Ver estudo de caso</span>
     </a>`;
 }
 
@@ -162,6 +162,7 @@ function renderTags(project) {
 }
 
 function renderLinks(project, title) {
+  const caseLink = `<a class="project-link project-link--case" href="#/projeto/${escapeHTML(project.id)}" data-case="${escapeHTML(project.id)}">Estudo de caso</a>`;
   const liveLink = project.live
     ? `<a class="project-link" href="${escapeHTML(project.live)}" target="_blank" rel="noopener noreferrer" aria-label="Ver ${title} online">
          <span class="project-link__dot" aria-hidden="true"></span>Ver online
@@ -172,7 +173,7 @@ function renderLinks(project, title) {
          ${icons.github(16)}Código
        </a>`
     : '';
-  return liveLink + repoLink;
+  return caseLink + liveLink + repoLink;
 }
 
 function renderCard(project) {

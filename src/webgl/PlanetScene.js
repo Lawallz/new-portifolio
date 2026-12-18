@@ -46,6 +46,7 @@ import {
   nebulaFragment,
 } from './planetShaders.js';
 import { Fleet } from './Fleet.js';
+import { Pilot } from './Pilot.js';
 import { DirectionalLight, AmbientLight, PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
@@ -141,6 +142,8 @@ export class PlanetScene {
     this._buildNebula();
     this._buildLighting();
     this.fleet = new Fleet(this.scene, { lowPower, reducedMotion, light: this.light, encode: !lowPower });
+    this.pilot = new Pilot(this);
+    this.piloting = false;
     this._buildComposer();
 
     this._bindEvents();
@@ -474,7 +477,22 @@ export class PlanetScene {
   }
 
   setScroll(progress) {
+    if (this.piloting) return; // no modo piloto o planeta fica no enquadramento do hero
     this.scrollTarget = MathUtils.clamp(progress, 0, 1);
+  }
+
+  /** Easter egg: assume o controle de um caça. */
+  startPilot(hud) {
+    this._savedScroll = this.scrollTarget;
+    this.scrollTarget = 0;
+    this.piloting = true;
+    this.pilot.start(hud);
+  }
+
+  stopPilot() {
+    this.pilot.stop();
+    this.piloting = false;
+    this.scrollTarget = this._savedScroll ?? this.scrollTarget;
   }
 
   /** Velocidade do scroll em px/s (positivo = descendo). */
@@ -575,7 +593,7 @@ export class PlanetScene {
   }
 
   _onClick = (event) => {
-    if (this._blocked(event.target)) return;
+    if (this.piloting || this._blocked(event.target)) return;
     const ndc = new Vector2((event.clientX / this.width) * 2 - 1, -((event.clientY / this.height) * 2 - 1));
     if (this._isOverPlanet(ndc)) this.shockwave();
   };
@@ -804,6 +822,7 @@ export class PlanetScene {
       }
     }
     this.fleet.update(dt, { halfW: this.halfW, halfH: this.halfH, warp, intro });
+    this.pilot.update(dt);
 
     if (this.nebula) {
       this.nebulaUniforms.uScroll.value = this.scroll;

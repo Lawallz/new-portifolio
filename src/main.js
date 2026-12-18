@@ -16,7 +16,9 @@ import { initScramble } from './components/scramble.js';
 import { initMobileMenu } from './components/mobileMenu.js';
 import { splitChars } from './animations/extras.js';
 import { initLiquidPreviews } from './components/liquid.js';
-import { initSound } from './components/sound.js';
+import { initSound, audio } from './components/sound.js';
+import { initCaseView } from './components/caseView.js';
+import { initPilotMode } from './components/pilotMode.js';
 
 import { runPreloader } from './animations/preloader.js';
 import { prepareHero, playHeroIntro } from './animations/hero.js';
@@ -81,6 +83,15 @@ async function main() {
   onCleanup(initMobileMenu());
   onCleanup(initLiquidPreviews());
   onCleanup(initSound());
+  onCleanup(initCaseView({ smoothScroll }));
+  onCleanup(initPilotMode({ scene, smoothScroll }));
+  // Abrir um estudo de caso dá um "salto" no espaço lá atrás
+  const onCaseOpen = () => {
+    scene?.setVelocity(5200);
+    audio.setVelocity(5200);
+  };
+  document.addEventListener('caseopen', onCaseOpen);
+  onCleanup(() => document.removeEventListener('caseopen', onCaseOpen));
   onCleanup(initMagnetic(document.querySelectorAll('[data-magnetic]')));
   onCleanup(initCopyEmail(site.email));
   onCleanup(initLocalTime(document.getElementById('local-time'), site.timezone));

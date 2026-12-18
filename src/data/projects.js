@@ -89,7 +89,7 @@ export const projects = [
     accent: 'violet',
     span: 'md:col-span-5',
     aspect: 'aspect-[16/10]',
-  },,
+  },
   {
     id: 'aurora-synth',
     title: 'Aurora Synth',

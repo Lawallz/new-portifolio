@@ -32,7 +32,7 @@ export function initSmoothScroll() {
     const link = event.target.closest('a[href^="#"]');
     if (!link) return;
     const hash = link.getAttribute('href');
-    if (hash.length < 2) return;
+    if (hash.length < 2 || hash.startsWith('#/')) return; // rotas internas (#/projeto/…) não são âncoras
     const target = document.querySelector(hash);
     if (!target) return;
     event.preventDefault();

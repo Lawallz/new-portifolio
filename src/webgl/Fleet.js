@@ -160,6 +160,13 @@ export class Fleet {
     return { kind, squad, spin: model.userData.spin, root, body, flames, trails, red, green, tail, active: false, wait, vx: 0, vy: 0, dir: 1, phase: Math.random() * 10 };
   }
 
+  /** Nave abatida no modo piloto: some e volta depois de um tempo. */
+  destroy(ship) {
+    ship.active = false;
+    ship.root.visible = false;
+    ship.wait = ship.kind === 'cruiser' ? MathUtils.randFloat(15, 25) : MathUtils.randFloat(1.5, 4);
+  }
+
   /** Lança a esquadrilha em formação de V, todos com a mesma rota. */
   _spawnSquad(view) {
     const [lead, ...wings] = this.squad;
