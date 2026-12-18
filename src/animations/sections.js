@@ -74,10 +74,11 @@ export function scrubStatement() {
   SplitText.create(el, {
     type: 'words',
     autoSplit: true,
+    aria: 'none', // as palavras continuam sendo texto normal: aria-label em <p> é proibido
     onSplit: (self) =>
       gsap.fromTo(
         self.words,
-        { opacity: 0.14, color: '#6366f1' },
+        { opacity: 0.55, color: '#a5b4fc' }, // legível antes de acender (contraste ≥ 3:1 em texto grande)
         {
           opacity: 1,
           color: '#ffffff',

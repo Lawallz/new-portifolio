@@ -4,6 +4,7 @@ import { cases } from '../data/cases.js';
 import { escapeHTML, prefersReducedMotion } from '../utils/env.js';
 import { icons } from '../utils/icons.js';
 import { splitChars } from '../animations/extras.js';
+import { tr } from '../i18n/index.js';
 
 const ROUTE = '#/projeto/';
 const idFromHash = (hash) => (hash.startsWith(ROUTE) ? decodeURIComponent(hash.slice(ROUTE.length)) : null);
@@ -32,7 +33,7 @@ export function initCaseView({ smoothScroll }) {
 
   const cover = (project) => {
     if (project.image) {
-      return `<img src="${escapeHTML(project.image)}" alt="Tela inicial do projeto ${escapeHTML(project.title)}" decoding="async" />`;
+      return `<img src="${escapeHTML(project.image)}" alt="${tr('Tela inicial do projeto', 'Home screen of')} ${escapeHTML(project.title)}" decoding="async" />`;
     }
     // Sem print: reaproveita a arte do card
     const art = document.querySelector(`[data-project="${project.id}"] .preview-media`);
@@ -46,16 +47,16 @@ export function initCaseView({ smoothScroll }) {
     const next = projects.find((p) => p.id === order[(index + 1) % order.length]);
 
     const live = project.live
-      ? `<a class="case__link case__link--primary" href="${escapeHTML(project.live)}" target="_blank" rel="noopener noreferrer">Ver online ${icons.arrowUpRight(16)}</a>`
+      ? `<a class="case__link case__link--primary" href="${escapeHTML(project.live)}" target="_blank" rel="noopener noreferrer">${tr('Ver online', 'Visit live site')} ${icons.arrowUpRight(16)}</a>`
       : '';
     const repo = project.repo
-      ? `<a class="case__link" href="${escapeHTML(project.repo)}" target="_blank" rel="noopener noreferrer">${icons.github(16)} Ver código no GitHub</a>`
+      ? `<a class="case__link" href="${escapeHTML(project.repo)}" target="_blank" rel="noopener noreferrer">${icons.github(16)} ${tr('Ver código no GitHub', 'View code on GitHub')}</a>`
       : '';
 
     root.innerHTML = `
       <div class="case__bar section">
-        <button type="button" class="case__close" data-case-close>Fechar <kbd>Esc</kbd></button>
-        <span class="case__count">Projeto ${index + 1} de ${order.length}</span>
+        <button type="button" class="case__close" data-case-close>${tr('Fechar', 'Close')} <kbd>Esc</kbd></button>
+        <span class="case__count">${tr('Projeto', 'Project')} ${index + 1} ${tr('de', 'of')} ${order.length}</span>
       </div>
 
       <article class="case__body section">
@@ -67,14 +68,14 @@ export function initCaseView({ smoothScroll }) {
 
         <div class="case__grid">
           <section class="case__block" data-case-fade>
-            <h3>O desafio</h3>
+            <h3>${tr('O desafio', 'The challenge')}</h3>
             <p>${escapeHTML(data.challenge)}</p>
           </section>
           <section class="case__block" data-case-fade>
-            <h3>O que eu construí</h3>
+            <h3>${tr('O que eu construí', 'What I built')}</h3>
             <ul class="case__built">${data.built.map((item) => `<li>${escapeHTML(item)}</li>`).join('')}</ul>
           </section>
-          <aside class="case__block case__stack" data-case-fade aria-label="Tecnologias">
+          <aside class="case__block case__stack" data-case-fade aria-label="${tr('Tecnologias', 'Technologies')}">
             <h3>Stack</h3>
             <dl>${data.stack
               .map(
@@ -89,7 +90,7 @@ export function initCaseView({ smoothScroll }) {
       </article>
 
       <a class="case__next section" href="${ROUTE}${escapeHTML(next.id)}" data-case-next="${escapeHTML(next.id)}">
-        <span class="case__next-label">Próximo projeto</span>
+        <span class="case__next-label">${tr('Próximo projeto', 'Next project')}</span>
         <span class="case__next-title">${escapeHTML(next.title)}</span>
       </a>`;
     root.scrollTop = 0;

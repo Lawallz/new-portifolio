@@ -6,11 +6,14 @@
     <title>Pedro Lawall Santos — Desenvolvedor fullstack &amp; creative developer</title>
     <meta
       name="description"
-      content="Portfólio de Pedro Lawall Santos: desenvolvedor fullstack (React, Node.js, PostgreSQL) e estudante de ADS no IFSP, construindo interfaces imersivas com Three.js e GSAP."
+      content="Portfólio de Pedro Lawall Santos: desenvolvedor fullstack (React, Node.js, PostgreSQL) e estudante de ADS no IFSP, construindo interfaces imersivas com Three.js e GSAP." data-en-content="Portfolio of Pedro Lawall Santos: fullstack developer (React, Node.js, PostgreSQL) and Systems Analysis student at IFSP, building immersive interfaces with Three.js and GSAP."
     />
     <meta name="color-scheme" content="dark" />
+    <meta name="title-en" content="Pedro Lawall Santos — Fullstack & creative developer" />
     <meta name="theme-color" content="#050505" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://api.github.com" crossorigin />
+    <link rel="canonical" href="https://new-portifolio.devlawall32.workers.dev/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -28,7 +31,7 @@
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Pular para o conteúdo</a>
+    <a class="skip-link" href="#main" data-en="Skip to content">Pular para o conteúdo</a>
 
     <!-- ================= PRELOADER ================= -->
     <div id="preloader" aria-hidden="true">
@@ -58,11 +61,11 @@
     <div id="progress-track" aria-hidden="true"><div id="progress"></div></div>
 
     <!-- Navegação lateral por seção (desktop) -->
-    <nav class="section-dots" aria-label="Navegação por seção">
-      <a href="#hero" data-section-dot="hero" aria-label="Ir para o topo"><span class="dot" aria-hidden="true"></span><span class="dot-label">Início</span></a>
-      <a href="#work" data-section-dot="work" aria-label="Ir para projetos"><span class="dot" aria-hidden="true"></span><span class="dot-label">Projetos</span></a>
-      <a href="#about" data-section-dot="about" aria-label="Ir para sobre mim"><span class="dot" aria-hidden="true"></span><span class="dot-label">Sobre</span></a>
-      <a href="#contact" data-section-dot="contact" aria-label="Ir para contato"><span class="dot" aria-hidden="true"></span><span class="dot-label">Contato</span></a>
+    <nav class="section-dots" aria-label="Navegação por seção" data-en-aria-label="Section navigation">
+      <a href="#hero" data-section-dot="hero" aria-label="Ir para o topo" data-en-aria-label="Go to top"><span class="dot" aria-hidden="true"></span><span class="dot-label" data-en="Home">Início</span></a>
+      <a href="#work" data-section-dot="work" aria-label="Ir para projetos" data-en-aria-label="Go to projects"><span class="dot" aria-hidden="true"></span><span class="dot-label" data-en="Work">Projetos</span></a>
+      <a href="#about" data-section-dot="about" aria-label="Ir para sobre mim" data-en-aria-label="Go to about me"><span class="dot" aria-hidden="true"></span><span class="dot-label" data-en="About">Sobre</span></a>
+      <a href="#contact" data-section-dot="contact" aria-label="Ir para contato" data-en-aria-label="Go to contact"><span class="dot" aria-hidden="true"></span><span class="dot-label" data-en="Contact">Contato</span></a>
     </nav>
 
     <!-- ================= NAVEGAÇÃO ================= -->
@@ -71,32 +74,33 @@
         <a href="#hero" class="font-display text-lg font-semibold tracking-tight" data-magnetic>
           <span data-site="handle">lawallz</span><span class="text-indigo-neon">.</span>
         </a>
-        <nav aria-label="Navegação principal" class="hidden items-center gap-8 text-sm text-white/70 md:flex">
-          <a class="nav-link" href="#work">Projetos</a>
-          <a class="nav-link" href="#about">Sobre</a>
-          <a class="nav-link" href="#contact">Contato</a>
+        <nav aria-label="Navegação principal" data-en-aria-label="Main navigation" class="hidden items-center gap-8 text-sm text-white/70 md:flex">
+          <a class="nav-link" href="#work" data-en="Work">Projetos</a>
+          <a class="nav-link" href="#about" data-en="About">Sobre</a>
+          <a class="nav-link" href="#contact" data-en="Contact">Contato</a>
         </nav>
         <div class="flex items-center gap-3">
-          <button type="button" class="sound-toggle" aria-pressed="false" aria-label="Ligar som ambiente" title="Som ambiente (tecla M)">
+          <button type="button" class="lang-toggle" data-lang-toggle aria-label="EN — switch to English" data-en-aria-label="PT — mudar para português" data-en="PT">EN</button>
+          <button type="button" class="sound-toggle" aria-pressed="false" aria-label="Ligar som ambiente" title="Som ambiente (tecla M)" data-en-aria-label="Turn on ambient sound" data-en-title="Ambient sound (M key)">
             <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="sound-label">Som</span>
+            <span class="sound-label" data-en="Sound">Som</span>
           </button>
         <a
           href="#contact"
           class="nav-cta hidden rounded-full border border-white/15 px-5 py-2 text-sm text-white/85 transition-colors hover:border-white/40 md:inline-flex"
           data-magnetic
         >
-          Vamos conversar
+          <span data-en="Let’s talk">Vamos conversar</span>
         </a>
-        <button type="button" class="menu-toggle md:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir menu">
+        <button type="button" class="menu-toggle md:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir menu" data-en-aria-label="Open menu">
           <span></span><span></span>
         </button>
         </div>
       </div>
-      <nav id="mobile-menu" class="mobile-menu md:hidden" aria-label="Menu mobile" hidden>
-        <a href="#work">Projetos</a>
-        <a href="#about">Sobre</a>
-        <a href="#contact">Contato</a>
+      <nav id="mobile-menu" class="mobile-menu md:hidden" aria-label="Menu mobile" data-en-aria-label="Mobile menu" hidden>
+        <a href="#work" data-en="Work">Projetos</a>
+        <a href="#about" data-en="About">Sobre</a>
+        <a href="#contact" data-en="Contact">Contato</a>
       </nav>
     </header>
 
@@ -109,23 +113,23 @@
               <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-neon/70"></span>
               <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-neon"></span>
             </span>
-            Disponível para novos projetos
+            <span data-en="Available for new projects">Disponível para novos projetos</span>
           </p>
 
           <h1 class="hero-title font-display font-semibold">
-            <span class="sr-only">Pedro Lawall Santos, desenvolvedor fullstack</span>
+            <span class="sr-only" data-en="Pedro Lawall Santos, fullstack developer">Pedro Lawall Santos, desenvolvedor fullstack</span>
             <span class="hero-line" data-hero-line aria-hidden="true"><span>Pedro</span></span>
             <span class="hero-line hero-line--offset" data-hero-line aria-hidden="true"><span>Lawall</span></span>
           </h1>
 
           <div class="mt-10 grid gap-8 md:mt-14 md:grid-cols-12 md:items-end">
             <div data-hero-fade class="md:col-span-7 lg:col-span-6">
-              <p class="font-display text-2xl font-medium tracking-tight text-white md:text-3xl">Do back-end à última animação.</p>
+              <p class="font-display text-2xl font-medium tracking-tight text-white md:text-3xl" data-en="From the back end to the very last animation.">Do back-end à última animação.</p>
               <p class="mt-3 flex flex-wrap items-baseline gap-x-2 text-lg text-white/70">
-                <span>Sou</span>
+                <span data-en="I’m">Sou</span>
                 <span class="roller font-medium text-white" data-rotator aria-live="off"></span>
               </p>
-              <p class="mt-1 max-w-xl text-lg text-white/70">Construo produtos web rápidos, acessíveis e com WebGL onde faz sentido.</p>
+              <p class="mt-1 max-w-xl text-lg text-white/70" data-en="I build fast, accessible web products, with WebGL where it makes sense.">Construo produtos web rápidos, acessíveis e com WebGL onde faz sentido.</p>
             </div>
 
             <div data-hero-fade class="flex flex-wrap items-center gap-5 md:col-span-5 md:justify-end lg:col-span-6">
@@ -134,11 +138,11 @@
                 class="group inline-flex items-center gap-3 rounded-full bg-white px-6 py-3.5 font-medium text-ink transition-transform hover:scale-[1.03]"
                 data-magnetic
               >
-                Ver projetos
+                <span data-en="See projects">Ver projetos</span>
                 <span class="grid h-6 w-6 place-items-center rounded-full bg-ink text-white transition-transform group-hover:translate-y-0.5" data-icon="arrowDown" data-size="14"></span>
               </a>
               <a href="#contact" class="inline-flex min-h-11 items-center text-white/70 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white">
-                ou envie um e-mail
+                <span data-en="or send an email">ou envie um e-mail</span>
               </a>
             </div>
           </div>
@@ -155,12 +159,12 @@
       <section id="work" class="section py-28 md:py-36">
         <div class="mb-16 flex flex-col gap-6 md:mb-20 md:flex-row md:items-end md:justify-between">
           <div>
-            <p class="eyebrow mb-4"><span class="text-indigo-neon">01 —</span> Projetos selecionados</p>
-            <h2 data-reveal-lines class="max-w-2xl font-display text-4xl font-semibold tracking-tight md:text-6xl">
+            <p class="eyebrow mb-4"><span class="text-indigo-neon">01 —</span> <span data-en="Selected work">Projetos selecionados</span></p>
+            <h2 data-reveal-lines class="max-w-2xl font-display text-4xl font-semibold tracking-tight md:text-6xl" data-en="A cut of what I’ve built">
               Um recorte do que já construí
             </h2>
           </div>
-          <p class="max-w-sm text-white/50">
+          <p class="max-w-sm text-white/60" data-en="From e-commerce to REST APIs and a synthesizer that runs entirely in the browser. Every project below is real, pulled straight from my GitHub — open any of them for the full case study.">
             De e-commerce a APIs REST, passando por um sintetizador que roda inteiro no navegador. Todo projeto abaixo é
             real, puxado direto do meu GitHub — com link pro código e, quando existe, pra versão no ar.
           </p>
@@ -169,7 +173,7 @@
         <div id="featured-project" class="mb-16 md:mb-24"></div>
 
         <div id="projects-pin" class="projects-pin">
-          <p class="projects-pin__ghost" aria-hidden="true">Projetos</p>
+          <p class="projects-pin__ghost" aria-hidden="true" data-en="Projects">Projetos</p>
           <div id="projects" class="grid grid-cols-1 gap-5 md:grid-cols-12 md:gap-6"></div>
           <div class="projects-pin__bar" aria-hidden="true"><span></span></div>
         </div>
@@ -179,8 +183,8 @@
       <section id="about" class="section py-28 md:py-36">
         <div class="grid gap-16 md:grid-cols-12 md:gap-8">
           <div class="md:col-span-5">
-            <p class="eyebrow mb-4"><span class="text-indigo-neon">02 —</span> Sobre mim</p>
-            <p id="about-statement" class="font-display text-3xl font-medium leading-tight tracking-tight md:text-4xl">
+            <p class="eyebrow mb-4"><span class="text-indigo-neon">02 —</span> <span data-en="About me">Sobre mim</span></p>
+            <p id="about-statement" data-en="A Systems Analysis &amp; Development student at IFSP, building fullstack products from the database to the very last interface animation. I like starting from zero: I design the schema, write the API and still leave time to polish every detail with Three.js and GSAP." class="font-display text-3xl font-medium leading-tight tracking-tight md:text-4xl">
               Estudante de Análise e Desenvolvimento de Sistemas no IFSP, construindo produtos fullstack do banco de
               dados à última animação da interface. Gosto de sair do zero: desenho o schema, escrevo a API e ainda
               deixo tempo pra polir cada detalhe com Three.js e GSAP.
@@ -194,7 +198,7 @@
           </div>
 
           <div class="md:col-span-4">
-            <p class="eyebrow mb-4">Ferramentas do dia a dia</p>
+            <p class="eyebrow mb-4" data-en="Everyday tools">Ferramentas do dia a dia</p>
             <ul id="skills"></ul>
           </div>
         </div>
@@ -204,8 +208,8 @@
       <footer id="contact" class="section pt-28 md:pt-36">
         <div class="grid gap-16 md:grid-cols-12 md:gap-8">
           <div class="md:col-span-7">
-            <p class="eyebrow mb-4"><span class="text-indigo-neon">03 —</span> Contato</p>
-            <h2 data-reveal-lines class="font-display text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
+            <p class="eyebrow mb-4"><span class="text-indigo-neon">03 —</span> <span data-en="Contact">Contato</span></p>
+            <h2 data-reveal-lines class="font-display text-4xl font-semibold leading-tight tracking-tight md:text-6xl" data-en="Got a project in mind? Let’s talk.">
               Tem um projeto em mente? Vamos conversar.
             </h2>
 
@@ -218,7 +222,7 @@
                 id="copy-email"
                 type="button"
                 class="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3.5 text-sm text-white/80 transition-colors hover:border-white/40"
-                aria-label="Copiar endereço de e-mail"
+                aria-label="Copiar endereço de e-mail" data-en-aria-label="Copy email address"
                 data-magnetic
               >
                 <span class="icon-swap" aria-hidden="true">
@@ -226,27 +230,27 @@
                   <span data-icon-check data-icon="check" data-size="16"></span>
                 </span>
                 <span class="roll">
-                  <span data-copy-default>Copiar e-mail</span>
-                  <span data-copy-done>E-mail copiado</span>
+                  <span data-copy-default data-en="Copy email">Copiar e-mail</span>
+                  <span data-copy-done data-en="Email copied">E-mail copiado</span>
                 </span>
               </button>
             </div>
           </div>
 
-          <nav class="md:col-span-5" aria-label="Redes sociais">
+          <nav class="md:col-span-5" aria-label="Redes sociais" data-en-aria-label="Social links">
             <ul id="socials" class="divide-y divide-white/10 border-y border-white/10"></ul>
           </nav>
         </div>
 
         <div class="mt-24 overflow-hidden md:mt-32">
-          <p id="footer-wordmark" aria-hidden="true">Vamos criar</p>
+          <p id="footer-wordmark" aria-hidden="true" data-en="Let’s create">Vamos criar</p>
         </div>
 
         <div class="flex flex-col gap-4 border-t border-white/10 py-8 text-sm text-white/60 md:flex-row md:items-center md:justify-between">
-          <p>© <span id="year"></span> <span data-site="name"></span>. Todos os direitos reservados.</p>
-          <p class="pilot-hint">Psiu: digite <kbd>voar</kbd> em qualquer lugar.</p>
+          <p data-en-html="© <span id=&quot;year&quot;></span> <span data-site=&quot;name&quot;></span>. All rights reserved.">© <span id="year"></span> <span data-site="name"></span>. Todos os direitos reservados.</p>
+          <p class="pilot-hint" data-en-html="Psst: type <kbd>fly</kbd> anywhere. Or press <kbd>Ctrl K</kbd>.">Psiu: digite <kbd>voar</kbd> em qualquer lugar. Ou aperte <kbd>Ctrl K</kbd>.</p>
           <p>
-            Horário local:
+            <span data-en="Local time:">Horário local:</span>
             <time id="local-time" class="text-white/60"></time>
             (<span data-site="location"></span>)
           </p>
@@ -257,15 +261,27 @@
     <!-- Modo piloto (easter egg: digite "voar") -->
     <div id="pilot-hud" class="pilot-hud" hidden>
       <div>
-        <p class="pilot-hud__title">Modo piloto</p>
-        <p class="pilot-hud__score">Acertos: <strong data-pilot-score>0</strong></p>
+        <p class="pilot-hud__title" data-en="Pilot mode">Modo piloto</p>
+        <p class="pilot-hud__score"><span data-en="Hits:">Acertos:</span> <strong data-pilot-score>0</strong></p>
       </div>
       <ul class="pilot-hud__keys">
-        <li><kbd>W A S D</kbd> ou setas: voar</li>
-        <li><kbd>Espaço</kbd> turbo</li>
-        <li><kbd>F</kbd> ou clique: atirar</li>
+        <li data-en-html="<kbd>W A S D</kbd> or arrows: fly"><kbd>W A S D</kbd> ou setas: voar</li>
+        <li data-en-html="<kbd>Space</kbd> boost"><kbd>Espaço</kbd> turbo</li>
+        <li data-en-html="<kbd>F</kbd> or click: fire"><kbd>F</kbd> ou clique: atirar</li>
       </ul>
-      <button type="button" class="pilot-hud__exit" data-pilot-exit>Sair <kbd>Esc</kbd></button>
+      <button type="button" class="pilot-hud__exit" data-pilot-exit data-en-html="Exit <kbd>Esc</kbd>">Sair <kbd>Esc</kbd></button>
+    </div>
+
+    <!-- Terminal escondido (Ctrl/⌘ + K ou `) -->
+    <div id="terminal" class="term" role="dialog" aria-modal="true" aria-label="Terminal do portfólio" data-en-aria-label="Portfolio terminal" data-lenis-prevent hidden>
+      <div class="term__window">
+        <div class="term__bar" aria-hidden="true"><i></i><i></i><i></i><span>pedro@lawallz — zsh</span></div>
+        <div class="term__output" data-term-output aria-live="polite"></div>
+        <form class="term__form" autocomplete="off">
+          <label for="term-input" class="term__prompt">pedro@lawallz:~$</label>
+          <input id="term-input" class="term__input" type="text" spellcheck="false" autocapitalize="off" />
+        </form>
+      </div>
     </div>
 
     <!-- Estudo de caso (aberto por cima do site; rota #/projeto/id) -->

@@ -1,3 +1,5 @@
+import { tr } from '../i18n/index.js';
+
 /**
  * Gatilho do modo piloto: digitar "voar" (fora de campos de texto) ou o
  * código Konami (↑ ↑ ↓ ↓ ← → ← → B A). Esc ou o botão "Sair" encerram.
@@ -29,7 +31,7 @@ export function initPilotMode({ scene, smoothScroll }) {
     if (header) header.inert = true;
     smoothScroll?.stop();
     scene.startPilot(hud);
-    if (toast) toast.textContent = 'Modo piloto ativado. Use W, A, S, D para voar, F para atirar e Esc para sair.';
+    if (toast) toast.textContent = tr('Modo piloto ativado. Use W, A, S, D para voar, F para atirar e Esc para sair.', 'Pilot mode on. Use W, A, S, D to fly, F to fire and Esc to exit.');
     hud.querySelector('[data-pilot-exit]')?.focus({ preventScroll: true });
   };
 
@@ -42,7 +44,7 @@ export function initPilotMode({ scene, smoothScroll }) {
     main.inert = false;
     if (header) header.inert = false;
     smoothScroll?.start();
-    if (toast) toast.textContent = 'Modo piloto encerrado.';
+    if (toast) toast.textContent = tr('Modo piloto encerrado.', 'Pilot mode off.');
   };
 
   const onKey = (event) => {
@@ -51,8 +53,9 @@ export function initPilotMode({ scene, smoothScroll }) {
     keys.push(event.key.toLowerCase());
     if (keys.length > 10) keys.shift();
     const typed = keys.slice(-4).join('');
+    const typedEn = keys.slice(-3).join('');
     const isKonami = keys.length === 10 && keys.every((k, i) => k === konami[i]);
-    if (typed === 'voar' || isKonami) {
+    if (typed === 'voar' || typedEn === 'fly' || isKonami) {
       keys.length = 0;
       start();
     }
@@ -68,7 +71,7 @@ export function initPilotMode({ scene, smoothScroll }) {
 
   // Pra quem abre o console :)
   console.log(
-    '%c🚀 Psiu, dev: digite "voar" em qualquer lugar do site.',
+    tr('%c🚀 Psiu, dev: digite "voar" em qualquer lugar do site (ou Ctrl K para o terminal).', '%c🚀 Psst, dev: type "fly" anywhere on the site (or Ctrl K for the terminal).'),
     'font: 600 14px system-ui; color: #34d399',
   );
 

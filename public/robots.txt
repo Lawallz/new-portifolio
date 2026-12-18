@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://new-portifolio.devlawall32.workers.dev/sitemap.xml

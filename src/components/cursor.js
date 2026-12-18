@@ -1,4 +1,5 @@
 import { gsap } from '../animations/gsap.js';
+import { tr } from '../i18n/index.js';
 import { hasFinePointer } from '../utils/env.js';
 
 /**
@@ -55,7 +56,7 @@ export function initCursor() {
     el.classList.toggle('is-label', Boolean(labelled) || planet);
     el.classList.toggle('is-hover', Boolean(interactive) && !labelled);
     if (labelled) label.textContent = labelled.dataset.cursor;
-    else if (planet) label.textContent = 'Clique';
+    else if (planet) label.textContent = tr('Clique', 'Click');
   };
 
   const onLeaveWindow = () => {
@@ -67,8 +68,8 @@ export function initCursor() {
   const onPlanet = (event) => {
     if (event.detail) {
       el.classList.add('is-label');
-      label.textContent = 'Clique';
-    } else if (label.textContent === 'Clique') {
+      label.textContent = tr('Clique', 'Click');
+    } else if (label.textContent === tr('Clique', 'Click')) {
       el.classList.remove('is-label');
     }
   };

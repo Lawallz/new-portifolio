@@ -1,5 +1,6 @@
 import { gsap } from '../animations/gsap.js';
 import { prefersReducedMotion } from '../utils/env.js';
+import { tr } from '../i18n/index.js';
 
 /** Copia texto: Clipboard API quando disponível, com fallback para execCommand. */
 async function copyText(text) {
@@ -82,8 +83,8 @@ export function initCopyEmail(email) {
 
   const onClick = async () => {
     const ok = await copyText(email);
-    if (ok) show('copied', 'E-mail copiado');
-    else show('error', 'Não foi possível copiar');
+    if (ok) show('copied', tr('E-mail copiado', 'Email copied'));
+    else show('error', tr('Não foi possível copiar', 'Couldn’t copy'));
   };
 
   button.addEventListener('click', onClick);

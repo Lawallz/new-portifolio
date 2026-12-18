@@ -1,3 +1,5 @@
+import { tr } from '../i18n/index.js';
+
 /** Menu hambúrguer para telas pequenas: abre/fecha, fecha ao navegar ou com Esc. */
 export function initMobileMenu() {
   const toggle = document.querySelector('.menu-toggle');
@@ -6,7 +8,7 @@ export function initMobileMenu() {
 
   const setOpen = (open) => {
     toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+    toggle.setAttribute('aria-label', open ? tr('Fechar menu', 'Close menu') : tr('Abrir menu', 'Open menu'));
     menu.hidden = !open;
   };
   const onToggle = () => setOpen(menu.hidden);

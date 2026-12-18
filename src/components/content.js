@@ -1,6 +1,7 @@
 import { site } from '../data/site.js';
 import { escapeHTML } from '../utils/env.js';
 import { icons } from '../utils/icons.js';
+import { tr } from '../i18n/index.js';
 
 const roll = (text) => `<span class="roll"><span>${text}</span><span aria-hidden="true">${text}</span></span>`;
 
@@ -46,7 +47,7 @@ export function renderSiteContent() {
         <div class="flex flex-col-reverse gap-2"${stat.id ? ` data-stat-id="${escapeHTML(stat.id)}"` : ''}>
           <dt class="flex items-center gap-1.5 text-sm text-white/50">
             ${escapeHTML(stat.label)}
-            ${stat.id ? '<span class="stat-live-dot" title="Atualizado ao vivo via API do GitHub" aria-hidden="true"></span>' : ''}
+            ${stat.id ? `<span class="stat-live-dot" title="${tr('Atualizado ao vivo via API do GitHub', 'Updated live from the GitHub API')}" aria-hidden="true"></span>` : ''}
           </dt>
           <dd class="stat-number"><span data-count="${stat.value}">0</span><span class="text-violet-neon">${escapeHTML(stat.suffix)}</span></dd>
         </div>`,
@@ -94,7 +95,7 @@ export function renderSiteContent() {
       .map(
         (social) => `
         <li>
-          <a class="social-link group" href="${escapeHTML(social.href)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(social.label)} (abre em nova aba)">
+          <a class="social-link group" href="${escapeHTML(social.href)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(social.label)} ${tr('(abre em nova aba)', '(opens in a new tab)')}">
             ${roll(escapeHTML(social.label))}
             ${icons.arrowUpRight(36)}
           </a>

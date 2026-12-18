@@ -1,3 +1,5 @@
+import { isEN } from '../i18n/index.js';
+
 /**
  * Relógio no fuso configurado. Atualiza exatamente na virada do minuto,
  * sem manter um setInterval rodando à toa.
@@ -5,7 +7,7 @@
  */
 export function initLocalTime(element, timeZone) {
   if (!element) return () => {};
-  const format = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone });
+  const format = new Intl.DateTimeFormat(isEN ? 'en-US' : 'pt-BR', { hour: '2-digit', minute: '2-digit', timeZone });
   let timer = 0;
 
   const update = () => {

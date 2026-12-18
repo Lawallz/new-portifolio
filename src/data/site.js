@@ -31,7 +31,7 @@ export const site = {
   stats: [
     { value: 12, suffix: '', label: 'repositórios no GitHub', id: 'repos' },
     { value: 6, suffix: '', label: 'projetos em destaque abaixo' },
-    { value: 3, suffix: '', label: 'projetos com deploy ao vivo' },
+    { value: 0, suffix: '', label: 'tecnologias usadas nesses projetos' }, // valor calculado em i18n/en.js (countTechnologies)
   ],
 
   facts: [

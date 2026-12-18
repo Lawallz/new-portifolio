@@ -1,5 +1,6 @@
 import { escapeHTML } from '../utils/env.js';
 import { icons } from '../utils/icons.js';
+import { tr } from '../i18n/index.js';
 
 /** Cor do brilho de cada card + cor secundária usada nas prévias geradas. */
 const ACCENTS = {
@@ -143,15 +144,15 @@ const ART = {
 function renderPreview(project, accent) {
   const target = `#/projeto/${project.id}`;
   const media = project.image
-    ? `<img class="preview-art" src="${escapeHTML(project.image)}" alt="Prévia do projeto ${escapeHTML(project.title)}" loading="lazy" decoding="async" />`
+    ? `<img class="preview-art" src="${escapeHTML(project.image)}" srcset="${escapeHTML(project.image.replace('.webp', '-800.webp'))} 800w, ${escapeHTML(project.image)} 1600w" sizes="(min-width: 1024px) 46vw, 92vw" width="1600" height="1000" alt="${tr('Prévia do projeto', 'Preview of')} ${escapeHTML(project.title)}" loading="lazy" decoding="async" />`
     : (ART[project.variant] ?? ART.mesh)(project.id, accent.hex, accent.second);
 
   return `
     <a class="project-preview ${escapeHTML(project.aspect || 'aspect-[16/10]')}" href="${escapeHTML(target)}" data-case="${escapeHTML(project.id)}"
-       aria-label="Ver estudo de caso: ${escapeHTML(project.title)}" data-cursor="Ver case">
+       aria-label="${tr('Ver estudo de caso:', 'View case study:')} ${escapeHTML(project.title)}" data-cursor="${tr('Ver case', 'View case')}">
       <div class="preview-media">${media}</div>
       <div class="preview-chrome" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
-      <span class="preview-cta" aria-hidden="true">Ver estudo de caso</span>
+      <span class="preview-cta" aria-hidden="true">${tr('Ver estudo de caso', 'View case study')}</span>
     </a>`;
 }
 
@@ -162,15 +163,15 @@ function renderTags(project) {
 }
 
 function renderLinks(project, title) {
-  const caseLink = `<a class="project-link project-link--case" href="#/projeto/${escapeHTML(project.id)}" data-case="${escapeHTML(project.id)}">Estudo de caso</a>`;
+  const caseLink = `<a class="project-link project-link--case" href="#/projeto/${escapeHTML(project.id)}" data-case="${escapeHTML(project.id)}">${tr('Estudo de caso', 'Case study')}</a>`;
   const liveLink = project.live
-    ? `<a class="project-link" href="${escapeHTML(project.live)}" target="_blank" rel="noopener noreferrer" aria-label="Ver ${title} online">
-         <span class="project-link__dot" aria-hidden="true"></span>Ver online
+    ? `<a class="project-link" href="${escapeHTML(project.live)}" target="_blank" rel="noopener noreferrer" aria-label="${tr(`Ver online: ${title}`, `Live site: ${title}`)}">
+         <span class="project-link__dot" aria-hidden="true"></span>${tr('Ver online', 'Live site')}
        </a>`
     : '';
   const repoLink = project.repo
-    ? `<a class="project-link" href="${escapeHTML(project.repo)}" target="_blank" rel="noopener noreferrer" aria-label="Ver código de ${title} no GitHub">
-         ${icons.github(16)}Código
+    ? `<a class="project-link" href="${escapeHTML(project.repo)}" target="_blank" rel="noopener noreferrer" aria-label="${tr(`Ver código de ${title} no GitHub`, `View ${title} code on GitHub`)}">
+         ${icons.github(16)}${tr('Código', 'Code')}
        </a>`
     : '';
   return caseLink + liveLink + repoLink;
@@ -219,7 +220,7 @@ function renderFeatured(project) {
           </div>
         </div>
         <div class="md:col-span-5">
-          <p class="eyebrow mb-4" data-fade-up>Projeto em destaque</p>
+          <p class="eyebrow mb-4" data-fade-up>${tr('Projeto em destaque', 'Featured project')}</p>
           <h3 data-reveal-lines class="project-title font-display text-4xl font-semibold tracking-tight md:text-5xl lg:text-6xl">${title}</h3>
           <div data-fade-up>
             <p class="mt-5 max-w-md text-lg leading-relaxed text-white/60">${escapeHTML(project.description)}</p>

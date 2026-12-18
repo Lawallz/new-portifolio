@@ -1,4 +1,6 @@
 import './styles/main.css';
+import { applyStaticText, switchLanguage } from './i18n/index.js';
+import { localizeData } from './i18n/en.js';
 
 import { site } from './data/site.js';
 import { projects } from './data/projects.js';
@@ -19,6 +21,7 @@ import { initLiquidPreviews } from './components/liquid.js';
 import { initSound, audio } from './components/sound.js';
 import { initCaseView } from './components/caseView.js';
 import { initPilotMode } from './components/pilotMode.js';
+import { initTerminal } from './components/terminal.js';
 
 import { runPreloader } from './animations/preloader.js';
 import { prepareHero, playHeroIntro } from './animations/hero.js';
@@ -31,6 +34,11 @@ const onCleanup = (fn) => fn && cleanups.push(fn);
 
 async function main() {
   const reducedMotion = prefersReducedMotion();
+
+  // 0) Idioma: troca textos fixos e dados antes de qualquer render.
+  applyStaticText();
+  localizeData();
+  document.querySelector('[data-lang-toggle]')?.addEventListener('click', switchLanguage);
 
   // 1) Conteúdo primeiro: preenche textos/cards antes de qualquer animação medir o DOM.
   renderSiteContent();
@@ -85,6 +93,7 @@ async function main() {
   onCleanup(initSound());
   onCleanup(initCaseView({ smoothScroll }));
   onCleanup(initPilotMode({ scene, smoothScroll }));
+  onCleanup(initTerminal({ smoothScroll, scene }));
   // Abrir um estudo de caso dá um "salto" no espaço lá atrás
   const onCaseOpen = () => {
     scene?.setVelocity(5200);
