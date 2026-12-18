@@ -14,7 +14,8 @@ import {
   initSectionDots,
   horizontalProjects,
 } from './sections.js';
-import { heroWeightField, wordmarkChars } from './extras.js';
+import { heroWeightField, wordmarkChars, wordmarkWeightField } from './extras.js';
+import { audio } from '../components/sound.js';
 
 /** Camadas de cor que acompanham o scroll — ver .scroll-tint no CSS.
  * Cada uma tem um "centro" (0–1, posição na página) e um "raio" de
@@ -48,6 +49,10 @@ export function initAnimations({ scene, cards, featuredVisual }) {
   const progressBar = document.getElementById('progress');
   const setProgress = gsap.quickSetter(progressBar, 'scaleX');
   const tintLayers = setupTintLayers();
+  let stops = [0, 0.12, 0.2, 0.62, 1]; // hero, mergulho, projetos, sobre, contato
+  const flash = document.querySelector('.atmo-flash');
+  const setFlash = flash ? gsap.quickSetter(flash, 'opacity') : null;
+  const flashOn = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const link = ScrollTrigger.create({
     start: 0,
@@ -55,7 +60,14 @@ export function initAnimations({ scene, cards, featuredVisual }) {
     onUpdate: (self) => {
       scene?.setScroll(self.progress);
       scene?.setVelocity(self.getVelocity());
+      audio.setVelocity(self.getVelocity());
       setProgress(self.progress);
+      // Clarão de atmosfera: no meio da travessia do mergulho para os projetos
+      if (setFlash && flashOn) {
+        const mid = stops[1] + (stops[2] - stops[1]) * 0.42;
+        const w = Math.max((stops[2] - stops[1]) * 0.2, 0.0001);
+        setFlash(Math.exp(-(((self.progress - mid) / w) ** 2)) * 0.85);
+      }
       tintLayers.forEach(({ center, spread, set }) => {
         const falloff = Math.max(0, 1 - Math.abs(self.progress - center) / spread);
         set(falloff * 0.16);
@@ -85,9 +97,11 @@ export function initAnimations({ scene, cards, featuredVisual }) {
       wordmarkChars();
       initNavBehaviour();
       const undoWeight = heroWeightField();
+      const undoWordmark = wordmarkWeightField();
       return () => {
         undoHorizontal?.();
         undoWeight();
+        undoWordmark();
       };
     },
   );
@@ -99,7 +113,19 @@ export function initAnimations({ scene, cards, featuredVisual }) {
       const el = document.getElementById(id);
       return el ? (el.getBoundingClientRect().top + window.scrollY) / max : 1;
     };
-    scene?.setStops([0, Math.min(top('work'), 0.98), Math.min(top('about'), 0.99), 1]);
+    const hero = document.getElementById('hero');
+    const heroH = hero ? hero.offsetHeight : window.innerHeight;
+    const work = document.getElementById('work');
+    const workTop = work ? work.getBoundingClientRect().top + window.scrollY : max;
+    // Mergulho no fim do hero; o planeta "sai do outro lado" já com os projetos na tela
+    stops = [
+      0,
+      Math.min((heroH * 0.92) / max, 0.97),
+      Math.min((workTop + window.innerHeight * 0.55) / max, 0.98),
+      Math.min(top('about'), 0.99),
+      1,
+    ];
+    scene?.setStops(stops);
   };
   ScrollTrigger.addEventListener('refresh', updateStops);
   updateStops();

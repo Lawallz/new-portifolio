@@ -102,7 +102,7 @@ export class PlanetScene {
     this.introTarget = 0;
     this.scroll = 0;
     this.scrollTarget = 0;
-    this.stops = [0, 0.2, 0.62, 1];
+    this.stops = [0, 0.12, 0.2, 0.62, 1];
     this.velocity = 0; // px/s do scroll, vindo do ScrollTrigger
     this.warp = 0; //     0–1: "velocidade de dobra" suavizada
     this.shockT = -1; //  segundos desde o último clique no planeta
@@ -310,7 +310,7 @@ export class PlanetScene {
         deep: '#2a0a3a', a: '#c026d3', b: '#f0abfc', c: '#34d399', ring: true,
       },
       { // pequeno e distante, índigo pálido, no "Sobre"
-        at: 0.9, fx: -0.55, z: -16, size: 0.5, speed: 16, seed: 12.7, bands: 2.2,
+        at: 0.88, fx: -0.85, z: -16, size: 0.5, speed: 16, seed: 12.7, bands: 2.2,
         deep: '#0b1033', a: '#818cf8', b: '#e0e7ff', c: '#a855f7', ring: false,
       },
     ];
@@ -452,9 +452,16 @@ export class PlanetScene {
     this.velocity = this.reducedMotion ? 0 : pxPerSecond;
   }
 
-  /** Início de cada seção (hero, projetos, sobre, contato) em progresso 0–1. */
+  /** Onde cada enquadramento acontece (hero, mergulho, projetos, sobre, contato), em progresso 0–1. */
   setStops(stops) {
-    if (Array.isArray(stops) && stops.length === 4) this.stops = stops;
+    if (Array.isArray(stops) && stops.length === 5) this.stops = stops;
+  }
+
+  /** 0–1: quão perto o scroll está do ponto de mergulho. */
+  _diveAmount(p) {
+    const [a, d, b] = this.stops;
+    const w = Math.max((b - a) * 0.3, 0.0001);
+    return this.reducedMotion ? 0 : Math.exp(-(((p - d) / w) ** 2));
   }
 
   start() {
@@ -546,6 +553,7 @@ export class PlanetScene {
     this.starUniforms.uShockCenter.value.set(center.x, center.y);
     this.shockT = 0;
     this.shockRing.visible = true;
+    document.dispatchEvent(new CustomEvent('planetshock'));
   }
 
   _onPointerLeave = () => {
@@ -603,6 +611,7 @@ export class PlanetScene {
       const s = Math.min(1.75, H * 0.62);
       this.frames = [
         { x: W * 0.36, y: -H * 0.02, z: 0, s, dim: 1, ring: 1 }, //          hero: grande, à direita
+        { x: 0, y: -H * 0.1, z: 2.6, s: s * 3.3, dim: 1.15, ring: 0 }, //       mergulho: a superfície ocupa a tela
         { x: W * 0.62, y: H * 0.42, z: -9, s: s * 0.9, dim: 0.5, ring: 0.6 }, // projetos: longe, canto
         { x: -W * 0.05, y: -H * 0.2 - s * 2.1, z: 0, s: s * 2.1, dim: 1, ring: 0.25 }, // sobre: horizonte
         { x: W * 0.28, y: H * 0.7, z: -3, s: s * 0.55, dim: 1, ring: 1 }, //    contato: alto, à direita
@@ -611,11 +620,20 @@ export class PlanetScene {
       const s = MathUtils.clamp(W * 0.5, 0.55, 1.2);
       this.frames = [
         { x: W * 0.12, y: H * 0.42, z: 0, s, dim: 1, ring: 1 },
+        { x: 0, y: 0, z: 2.6, s: 5.2, dim: 1.15, ring: 0 },
         { x: W * 0.5, y: H * 0.55, z: -8, s: s * 0.8, dim: 0.45, ring: 0.6 },
         { x: 0, y: -H * 0.55 - s * 2, z: 0, s: s * 2, dim: 0.7, ring: 0.25 },
         { x: W * 0.3, y: H * 0.6, z: -2, s: s * 0.8, dim: 1, ring: 1 },
       ];
     }
+    this._calmFrames();
+  }
+
+  /** Com "reduzir movimento", o mergulho vira uma transição comum (sem zoom brusco). */
+  _calmFrames() {
+    if (!this.reducedMotion || this.frames.length < 3) return;
+    const [a, , c] = this.frames;
+    this.frames[1] = Object.fromEntries(Object.keys(a).map((k) => [k, (a[k] + c[k]) / 2]));
   }
 
   /** Interpola entre os enquadramentos conforme o scroll. */
@@ -623,10 +641,10 @@ export class PlanetScene {
     const st = this.stops;
     const f = this.frames;
     let i = 0;
-    while (i < 2 && p > st[i + 1]) i++;
+    while (i < f.length - 2 && p > st[i + 1]) i++;
     // Fração de cada trecho em que o planeta fica parado antes de seguir viagem
-    // (o hero sai andando já; projetos e "sobre" seguram o quadro enquanto você lê).
-    const hold = [0, 0.75, 0.3][i];
+    // (hero → mergulho sai andando já; projetos e "sobre" seguram o quadro enquanto você lê).
+    const hold = [0, 0.08, 0.75, 0.3][i] ?? 0;
     const span = Math.max(st[i + 1] - st[i], 0.0001);
     const local = MathUtils.clamp((p - st[i]) / span, 0, 1);
     const t = smooth(MathUtils.clamp((local - hold) / (1 - hold), 0, 1));
@@ -685,7 +703,8 @@ export class PlanetScene {
       }
     }
     this.starUniforms.uShockT.value = this.shockT;
-    const warp = Math.min(1, this.warp + arrival * 0.9);
+    const dive = this._diveAmount(this.scroll);
+    const warp = Math.min(1, this.warp + arrival * 0.9 + dive * 0.45);
 
     // Entrada: o planeta sobe de baixo e cresce até o tamanho final
     this.anchor.position.set(

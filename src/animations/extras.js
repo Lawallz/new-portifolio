@@ -18,35 +18,57 @@ export function splitChars(el) {
 }
 
 /**
- * Nome do hero: cada letra muda de peso (eixo wght da fonte variável)
- * conforme a distância até o cursor. Só com mouse.
+ * Campo de peso: cada letra muda de peso (eixo wght da fonte variável) e,
+ * opcionalmente, de brilho (--near, 0–1) conforme a distância até o cursor.
  */
-export function heroWeightField() {
-  if (!hasFinePointer()) return () => {};
-  const hero = document.getElementById('hero');
-  const chars = gsap.utils.toArray('.hero-title .char');
-  if (!hero || !chars.length) return () => {};
-
-  const setters = chars.map((ch) => gsap.quickTo(ch, '--wght', { duration: 0.6, ease: 'power3.out' }));
-  const RADIUS = 420;
+function weightField({ area, chars, min, max, rest, radius }) {
+  if (!hasFinePointer() || !area || !chars.length) return () => {};
+  const weight = chars.map((ch) => gsap.quickTo(ch, '--wght', { duration: 0.6, ease: 'power3.out' }));
+  const glow = chars.map((ch) => gsap.quickTo(ch, '--near', { duration: 0.6, ease: 'power3.out' }));
+  gsap.set(chars, { '--wght': rest, '--near': 0 });
 
   const onMove = (event) => {
     chars.forEach((ch, i) => {
       const r = ch.getBoundingClientRect();
       const dist = Math.hypot(event.clientX - (r.left + r.width / 2), event.clientY - (r.top + r.height / 2));
-      const near = 1 - Math.min(dist / RADIUS, 1);
-      setters[i](420 + near * near * 280); // longe: fino; perto do cursor: bem grosso
+      const near = 1 - Math.min(dist / radius, 1);
+      weight[i](min + near * near * (max - min));
+      glow[i](near * near);
     });
   };
-  const onLeave = () => setters.forEach((set) => set(600));
+  const onLeave = () => chars.forEach((_, i) => { weight[i](rest); glow[i](0); });
 
-  hero.addEventListener('pointermove', onMove);
-  hero.addEventListener('pointerleave', onLeave);
+  area.addEventListener('pointermove', onMove);
+  area.addEventListener('pointerleave', onLeave);
   return () => {
-    hero.removeEventListener('pointermove', onMove);
-    hero.removeEventListener('pointerleave', onLeave);
-    gsap.set(chars, { '--wght': 600 });
+    area.removeEventListener('pointermove', onMove);
+    area.removeEventListener('pointerleave', onLeave);
+    gsap.set(chars, { '--wght': rest, '--near': 0 });
   };
+}
+
+/** Nome do hero: longe do cursor fino, perto bem grosso. */
+export function heroWeightField() {
+  return weightField({
+    area: document.getElementById('hero'),
+    chars: gsap.utils.toArray('.hero-title .char'),
+    min: 420,
+    max: 700,
+    rest: 600,
+    radius: 420,
+  });
+}
+
+/** "Vamos criar": as letras engrossam e acendem perto do cursor. */
+export function wordmarkWeightField() {
+  return weightField({
+    area: document.getElementById('contact'),
+    chars: gsap.utils.toArray('#footer-wordmark .char'),
+    min: 300,
+    max: 700,
+    rest: 500,
+    radius: 380,
+  });
 }
 
 /** "Vamos criar" sobe letra por letra quando o rodapé entra na tela. */

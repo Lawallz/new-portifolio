@@ -16,6 +16,7 @@ import { initScramble } from './components/scramble.js';
 import { initMobileMenu } from './components/mobileMenu.js';
 import { splitChars } from './animations/extras.js';
 import { initLiquidPreviews } from './components/liquid.js';
+import { initSound } from './components/sound.js';
 
 import { runPreloader } from './animations/preloader.js';
 import { prepareHero, playHeroIntro } from './animations/hero.js';
@@ -79,6 +80,7 @@ async function main() {
   onCleanup(initCursor());
   onCleanup(initMobileMenu());
   onCleanup(initLiquidPreviews());
+  onCleanup(initSound());
   onCleanup(initMagnetic(document.querySelectorAll('[data-magnetic]')));
   onCleanup(initCopyEmail(site.email));
   onCleanup(initLocalTime(document.getElementById('local-time'), site.timezone));
