@@ -15,6 +15,7 @@ import { refreshGithubStats } from './components/githubStats.js';
 import { initScramble } from './components/scramble.js';
 import { initMobileMenu } from './components/mobileMenu.js';
 import { splitChars } from './animations/extras.js';
+import { initLiquidPreviews } from './components/liquid.js';
 
 import { runPreloader } from './animations/preloader.js';
 import { prepareHero, playHeroIntro } from './animations/hero.js';
@@ -77,6 +78,7 @@ async function main() {
   onCleanup(initTilt(featuredVisual ? [...cards, featuredVisual] : cards));
   onCleanup(initCursor());
   onCleanup(initMobileMenu());
+  onCleanup(initLiquidPreviews());
   onCleanup(initMagnetic(document.querySelectorAll('[data-magnetic]')));
   onCleanup(initCopyEmail(site.email));
   onCleanup(initLocalTime(document.getElementById('local-time'), site.timezone));

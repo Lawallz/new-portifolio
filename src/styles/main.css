@@ -977,3 +977,7 @@ html:not(.has-cursor) .cursor-trail {
 }
 .projects-pin.is-horizontal #projects,
 .projects-pin.is-horizontal .projects-pin__bar { position: relative; z-index: 1; }
+
+/* Distorção líquida (filtro SVG #liquid criado em components/liquid.js) */
+.preview-media.is-liquid { filter: url(#liquid); }
+html.planet-hover:not(.has-cursor) body { cursor: pointer; }

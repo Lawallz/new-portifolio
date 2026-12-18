@@ -227,6 +227,9 @@ export const starVertex = /* glsl */ `
 uniform float uTime;
 uniform float uPixelRatio;
 uniform float uWarp;
+uniform vec2 uShockCenter; // centro da onda de choque, em NDC
+uniform float uShockT;     // segundos desde o clique (< 0 = sem onda)
+uniform float uAspect;
 attribute float aSize;
 attribute float aSeed;
 varying float vTwinkle;
@@ -236,7 +239,23 @@ void main(){
   vTwinkle = 0.55 + 0.45 * sin(uTime * (0.6 + aSeed * 1.6) + aSeed * 40.0);
   // Em "dobra", as estrelas crescem e acendem (sensação de velocidade)
   vTwinkle = mix(vTwinkle, 1.6, uWarp);
-  gl_PointSize = aSize * uPixelRatio * (24.0 / -mv.z) * (1.0 + uWarp * 1.8);
+
+  // Onda de choque: um anel que corre pela tela empurrando as estrelas
+  float boost = 1.0;
+  if (uShockT >= 0.0) {
+    vec2 ndc = gl_Position.xy / gl_Position.w;
+    vec2 d = ndc - uShockCenter;
+    d.x *= uAspect;
+    float dist = length(d);
+    float wave = exp(-pow((dist - uShockT * 1.9) / 0.14, 2.0)) * exp(-uShockT * 1.1);
+    vec2 dir = dist > 0.0001 ? d / dist : vec2(0.0);
+    dir.x /= uAspect;
+    ndc += dir * wave * 0.14;
+    gl_Position.xy = ndc * gl_Position.w;
+    vTwinkle += wave * 3.0;
+    boost += wave * 2.5;
+  }
+  gl_PointSize = aSize * uPixelRatio * (24.0 / -mv.z) * (1.0 + uWarp * 1.8) * boost;
 }
 `;
 
@@ -278,3 +297,28 @@ export const finalPass = {
     }
   `,
 };
+
+/* ------------------------------------------------------------------ */
+/* Anel da onda de choque (plano virado pra câmera)                    */
+/* ------------------------------------------------------------------ */
+
+export const shockVertex = /* glsl */ `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+
+export const shockFragment = /* glsl */ `
+uniform float uLife;   // 0 → 1 ao longo da onda
+uniform vec3 uColorA;
+uniform vec3 uColorC;
+varying vec2 vUv;
+void main(){
+  float d = length(vUv - 0.5) * 2.0;
+  float width = mix(0.05, 0.015, uLife);
+  float ring = smoothstep(width, 0.0, abs(d - 0.92));
+  float inner = smoothstep(0.92, 0.0, d) * 0.12;
+  vec3 col = mix(uColorC, uColorA, uLife);
+  float fade = pow(1.0 - uLife, 1.6);
+  gl_FragColor = vec4(col * (ring + inner) * fade * 2.2, 1.0);
+}
+`;

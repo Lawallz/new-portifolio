@@ -21,6 +21,9 @@ import {
   LinearSRGBColorSpace,
   WebGLRenderTarget,
   HalfFloatType,
+  PlaneGeometry,
+  Raycaster,
+  Sphere,
 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -37,6 +40,8 @@ import {
   starVertex,
   starFragment,
   finalPass,
+  shockVertex,
+  shockFragment,
 } from './planetShaders.js';
 
 const COLORS = {
@@ -98,6 +103,11 @@ export class PlanetScene {
     this.stops = [0, 0.2, 0.62, 1];
     this.velocity = 0; // px/s do scroll, vindo do ScrollTrigger
     this.warp = 0; //     0–1: "velocidade de dobra" suavizada
+    this.shockT = -1; //  segundos desde o último clique no planeta
+    this.hovering = false;
+    this.raycaster = new Raycaster();
+    this.hitSphere = new Sphere();
+    this.pointerNdc = new Vector2(9, 9);
     this.pointer = new Vector2();
     this.pointerSmooth = new Vector2();
     this.pointerActive = false;
@@ -158,6 +168,9 @@ export class PlanetScene {
       uPixelRatio: { value: this.pixelRatio },
       uFade: { value: 0 },
       uWarp: { value: 0 },
+      uShockCenter: { value: new Vector2() },
+      uShockT: { value: -1 },
+      uAspect: { value: 1 },
     };
     this.stars = new Points(
       geometry,
@@ -254,6 +267,22 @@ export class PlanetScene {
       }),
     );
     this.anchor.add(this.moon);
+
+    // Anel da onda de choque (fica invisível até um clique)
+    this.shockUniforms = { uLife: { value: 1 }, uColorA: this.shared.uColorB, uColorC: this.shared.uColorC };
+    this.shockRing = new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        vertexShader: shockVertex,
+        fragmentShader: shockFragment,
+        uniforms: this.shockUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    );
+    this.shockRing.visible = false;
+    this.anchor.add(this.shockRing);
   }
 
   /**
@@ -325,6 +354,7 @@ export class PlanetScene {
 
   _bindEvents() {
     window.addEventListener('pointermove', this._onPointerMove, { passive: true });
+    window.addEventListener('click', this._onClick);
     document.documentElement.addEventListener('pointerleave', this._onPointerLeave);
     window.addEventListener('resize', this._onResize, { passive: true });
     document.addEventListener('visibilitychange', this._onVisibility);
@@ -334,6 +364,7 @@ export class PlanetScene {
 
   _unbindEvents() {
     window.removeEventListener('pointermove', this._onPointerMove);
+    window.removeEventListener('click', this._onClick);
     document.documentElement.removeEventListener('pointerleave', this._onPointerLeave);
     window.removeEventListener('resize', this._onResize);
     document.removeEventListener('visibilitychange', this._onVisibility);
@@ -344,8 +375,44 @@ export class PlanetScene {
   _onPointerMove = (event) => {
     if (event.pointerType !== 'mouse') return; // no toque, o planeta não "segue o dedo"
     this.pointer.set((event.clientX / this.width) * 2 - 1, -((event.clientY / this.height) * 2 - 1));
+    this.pointerNdc.copy(this.pointer);
     this.pointerActive = true;
+    this._updateHover(event.target);
   };
+
+  /** O cursor está sobre o planeta (e não sobre um link/botão/card)? */
+  _isOverPlanet(ndc) {
+    this.raycaster.setFromCamera(ndc, this.camera);
+    this.anchor.getWorldPosition(this.hitSphere.center);
+    this.hitSphere.radius = this.anchor.scale.x * 1.05;
+    return this.raycaster.ray.intersectsSphere(this.hitSphere);
+  }
+
+  _blocked(target) {
+    return Boolean(target?.closest?.('a, button, input, textarea, .project-card, .featured-project, nav'));
+  }
+
+  _updateHover(target) {
+    const over = this.intro > 0.9 && !this._blocked(target) && this._isOverPlanet(this.pointerNdc);
+    if (over === this.hovering) return;
+    this.hovering = over;
+    document.documentElement.classList.toggle('planet-hover', over);
+    document.dispatchEvent(new CustomEvent('planethover', { detail: over }));
+  }
+
+  _onClick = (event) => {
+    if (this._blocked(event.target)) return;
+    const ndc = new Vector2((event.clientX / this.width) * 2 - 1, -((event.clientY / this.height) * 2 - 1));
+    if (this._isOverPlanet(ndc)) this.shockwave();
+  };
+
+  /** Dispara a onda de choque a partir do centro do planeta. */
+  shockwave() {
+    const center = this.anchor.getWorldPosition(new Vector3()).project(this.camera);
+    this.starUniforms.uShockCenter.value.set(center.x, center.y);
+    this.shockT = 0;
+    this.shockRing.visible = true;
+  }
 
   _onPointerLeave = () => {
     this.pointerActive = false;
@@ -386,6 +453,7 @@ export class PlanetScene {
     }
 
     const aspect = this.width / this.height;
+    this.starUniforms.uAspect.value = aspect;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
 
@@ -471,6 +539,18 @@ export class PlanetScene {
     this.warp = MathUtils.damp(this.warp, warpTarget, warpTarget > this.warp ? 6 : 2.2, dt);
     this.velocity *= Math.exp(-dt * 4); // sem novos eventos, a velocidade se dissipa
     const arrival = 1 - intro; //            1 no começo da entrada, 0 quando chegou
+
+    // Onda de choque: dura ~1,8 s
+    let shock = 0; // envelope 1 → 0
+    if (this.shockT >= 0) {
+      this.shockT += dt;
+      shock = Math.exp(-this.shockT * 3);
+      if (this.shockT > 1.8) {
+        this.shockT = -1;
+        this.shockRing.visible = false;
+      }
+    }
+    this.starUniforms.uShockT.value = this.shockT;
     const warp = Math.min(1, this.warp + arrival * 0.9);
 
     // Entrada: o planeta sobe de baixo e cresce até o tamanho final
@@ -479,7 +559,14 @@ export class PlanetScene {
       fr.y - (1 - intro) * this.halfH * 0.9 + this.pointerSmooth.y * 0.12,
       fr.z,
     );
-    this.anchor.scale.setScalar(fr.s * (0.7 + intro * 0.3));
+    const bounce = this.shockT >= 0 ? 1 + Math.sin(this.shockT * 16) * 0.05 * shock : 1;
+    this.anchor.scale.setScalar(fr.s * (0.7 + intro * 0.3) * bounce);
+    if (this.shockT >= 0) {
+      const life = this.shockT / 1.8;
+      this.shockUniforms.uLife.value = life;
+      this.shockRing.scale.setScalar(1.15 + Math.pow(life, 0.6) * 7);
+      this.shockRing.quaternion.copy(this.camera.quaternion);
+    }
 
     // Rotação própria + o scroll "gira o mundo"
     this.spin += dt * (0.06 * motion + this.warp * Math.sign(this.velocity || 1) * 0.9);
@@ -501,7 +588,7 @@ export class PlanetScene {
     // Brilhos
     this.planetUniforms.uDim.value = fr.dim * (0.25 + intro * 0.75);
     this.moonUniforms.uDim.value = fr.dim * intro;
-    this.atmoUniforms.uIntensity.value = fr.dim * intro * 1.15;
+    this.atmoUniforms.uIntensity.value = fr.dim * intro * 1.15 + shock * 2.2;
     this.ringUniforms.uOpacity.value = fr.ring * intro * 0.85;
     this.starUniforms.uFade.value = 0.35 + intro * 0.65;
     this.starUniforms.uWarp.value = warp;
@@ -514,8 +601,8 @@ export class PlanetScene {
     this.ringUniforms.uRadius.value = this.anchor.scale.x;
 
     if (this.composer) {
-      this.finalPass.uniforms.uAmount.value = warp * 0.06;
-      this.bloom.strength = 0.55 + warp * 0.5;
+      this.finalPass.uniforms.uAmount.value = warp * 0.06 + shock * 0.08;
+      this.bloom.strength = 0.55 + warp * 0.5 + shock * 0.9;
       this.composer.render(dt);
     } else {
       this.renderer.render(this.scene, this.camera);

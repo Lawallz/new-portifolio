@@ -51,9 +51,11 @@ export function initCursor() {
   const onOver = (event) => {
     const labelled = event.target.closest?.('[data-cursor]');
     const interactive = event.target.closest?.('a, button, [data-magnetic]');
-    el.classList.toggle('is-label', Boolean(labelled));
+    const planet = !interactive && document.documentElement.classList.contains('planet-hover');
+    el.classList.toggle('is-label', Boolean(labelled) || planet);
     el.classList.toggle('is-hover', Boolean(interactive) && !labelled);
     if (labelled) label.textContent = labelled.dataset.cursor;
+    else if (planet) label.textContent = 'Clique';
   };
 
   const onLeaveWindow = () => {
@@ -61,13 +63,25 @@ export function initCursor() {
     trail.forEach((dot) => dot.classList.remove('is-visible'));
   };
 
+  // Sobre o planeta 3D, o cursor convida a clicar
+  const onPlanet = (event) => {
+    if (event.detail) {
+      el.classList.add('is-label');
+      label.textContent = 'Clique';
+    } else if (label.textContent === 'Clique') {
+      el.classList.remove('is-label');
+    }
+  };
+
   window.addEventListener('pointermove', onMove, { passive: true });
   document.addEventListener('pointerover', onOver, { passive: true });
+  document.addEventListener('planethover', onPlanet);
   document.documentElement.addEventListener('pointerleave', onLeaveWindow);
 
   return () => {
     window.removeEventListener('pointermove', onMove);
     document.removeEventListener('pointerover', onOver);
+    document.removeEventListener('planethover', onPlanet);
     document.documentElement.removeEventListener('pointerleave', onLeaveWindow);
     document.documentElement.classList.remove('has-cursor');
     trail.forEach((dot) => dot.remove());
